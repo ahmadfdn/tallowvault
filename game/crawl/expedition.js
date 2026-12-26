@@ -16,7 +16,10 @@ const prizes=['axe','bow','vial','bow','plate','vial','axe','plate','vial']
 function populate(s,i){
   const mirror=x=>s.seed%2?8-x:x
   const foes=packs[i].map(([k,x,z],id)=>spawn(k,mirror(x),z,i*10+id,Math.floor(i/3)))
-  const drops=[{...at(mirror(2),i===0?3:5),item:prizes[i]},{...at(mirror(7),4),item:'vial'}]
+  const drops = [
+    { x: mirror(i === 0 ? 1 : 2), z: 5, item: prizes[i] },
+    { x: mirror(7), z: 4, item: 'vial' }
+  ]
   const rocks=terrain(i,s.seed).filter(p=>!drops.some(d=>same(d,p))&&!foes.some(f=>same(f,p)))
   return {foes,drops,rocks}
 }

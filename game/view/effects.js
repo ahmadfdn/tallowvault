@@ -1,62 +1,159 @@
 import * as T from '../vendor/three.module.min.js'
-import {flame,radius} from '../combat/torch.js'
-import {incoming} from '../combat/monsters.js'
-import {at,inside} from '../crawl/rooms.js'
+import { flame, radius } from '../combat/torch.js'
+import { incoming } from '../combat/monsters.js'
 
-function glow(){
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=128
-  const pen=canvas.getContext('2d'),g=pen.createRadialGradient(64,64,0,64,64,63)
-  ;['#ffffd6','#ffad3cc9','#ff731646','#f3590000'].forEach((c,i)=>g.addColorStop([0,.12,.4,1][i],c))
-  pen.fillStyle=g
+function gradientTexture(stops) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const pen = canvas.getContext('2d')
+  const falloff = pen.createRadialGradient(64,64,0,64,64,63)
+  for (const [position, color] of stops) falloff.addColorStop(position, color)
+  pen.fillStyle = falloff
   pen.fillRect(0,0,128,128)
   return new T.CanvasTexture(canvas)
 }
-export function aura(scene){
-  const map=glow()
-  const halo=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-  scene.add(halo)
-  const edge=new T.Mesh(new T.RingGeometry(.985,1,112),new T.MeshBasicMaterial({color:0xffc34b,transparent:true,opacity:.86,depthWrite:false}))
-  edge.rotation.x=-Math.PI/2
-  scene.add(edge)
-  const dust=new T.InstancedMesh(new T.OctahedronGeometry(.024),new T.MeshBasicMaterial({color:0xffcc55}),28)
-  dust.frustumCulled=false
-  const m=new T.Matrix4()
-  scene.add(dust)
-  const threats=new T.InstancedMesh(new T.PlaneGeometry(.91,.91).rotateX(-Math.PI/2),new T.MeshBasicMaterial({
-    color:0xff3416,transparent:true,opacity:.59,depthWrite:false}),81)
-  threats.frustumCulled=false
-  scene.add(threats)
-  const arc=new T.Mesh(new T.RingGeometry(.67,.765,28,1,0,2.9),new T.MeshBasicMaterial({color:0xffebab,side:T.DoubleSide,transparent:true}))
-  scene.add(arc)
-  function update(s){
-    const p=flame(s)
-    edge.position.set(p.x,.036,p.z)
-    edge.scale.setScalar(radius(s))
-    threats.count=0
-    for(let x=0;x<9;x++)for(let z=0;z<9;z++){
-      if(incoming(s,at(x,z)))threats.setMatrixAt(threats.count++,m.makeTranslation(x,.043,z))
-    }
-    threats.instanceMatrix.needsUpdate=true
-    const hit=s.events.find(e=>e.kind==='cut')
-    if(hit)arc.position.set(hit.x,.7,hit.z)
+
+function emissive(color, extra = {}) {
+  return new T.MeshBasicMaterial({
+    color, transparent:true, depthWrite:false, side:T.DoubleSide,
+    ...extra
+  })
+}
+
+function torchPool(scene) {
+  const map = gradientTexture([
+    [0,'#fffdd9'], [.11,'#ffcc639c'], [.36,'#f77a1a46'], [1,'#f9570000']
+  ])
+  const halo = new T.Sprite(new T.SpriteMaterial({
+    map, transparent:true, depthWrite:false, blending:T.AdditiveBlending
+  }))
+  const edge = new T.Mesh(new T.RingGeometry(.988,1,128), emissive(0xffcd64))
+  edge.material.onBeforeCompile = program => {
+    program.vertexShader = 'varying vec3 lightEdge;\n' + program.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n lightEdge=(modelMatrix*vec4(position,1.)).xyz;'
+    )
+    program.fragmentShader = 'varying vec3 lightEdge;\n' + program.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\n if(max(abs(lightEdge.x-4.),abs(lightEdge.z-4.))>4.49) discard;'
+    )
   }
-  function animate(torch,t,delta,hit){
-    halo.position.copy(torch.position)
-    halo.position.y+=1.78
-    halo.scale.setScalar(2.12+.134*Math.sin(t*6))
-    for(let i=0;i<28;i++){
-      const phase=(i*.618+t*.49)%1
-      dust.setMatrixAt(i,m.makeScale(1-phase,2*(1-phase),1-phase).setPosition(
-        torch.position.x+.28*Math.sin(i*152+t*2)*phase,1.78+phase*.97,
-        torch.position.z+.25*Math.cos(i*86+t)*phase))
+  const sparks = new T.InstancedMesh(
+    new T.OctahedronGeometry(.028), emissive(0xffdb6a), 24
+  )
+  sparks.frustumCulled = false
+  edge.rotation.x = -Math.PI / 2
+  const transform = new T.Matrix4()
+  scene.add(halo, edge, sparks)
+
+  function focus(state) {
+    const point = flame(state)
+    edge.position.set(point.x, .039, point.z)
+    edge.scale.setScalar(radius(state))
+    edge.material.opacity = state.anchor ? 1 : .87
+  }
+
+  function flicker(brand, time) {
+    halo.position.copy(brand.position)
+    halo.position.y += 1.78
+    halo.scale.setScalar(2.06 + .15 * Math.sin(time * 7))
+    for (let i = 0; i < sparks.count; i++) {
+      const phase = (i * .618 + time * .54) % 1
+      const spread = .37 * phase
+      transform.makeScale(1 - phase, 2 * (1 - phase), 1 - phase)
+      transform.setPosition(
+        brand.position.x + Math.sin(i * 45 + time) * spread,
+        1.72 + phase * 1.05,
+        brand.position.z + Math.cos(i * 49 + time) * spread
+      )
+      sparks.setMatrixAt(i, transform)
     }
-    dust.instanceMatrix.needsUpdate=true
-    arc.visible=!!hit&&delta<.35
-    if(arc.visible){
-      arc.rotation.set(1.04,delta*9,.44)
-      arc.material.opacity=Math.min(1,2-delta*5.7)
+    sparks.instanceMatrix.needsUpdate = true
+  }
+  return {focus, flicker}
+}
+
+function attackTiles(scene) {
+  const stamp = new T.PlaneGeometry(.93, .93).rotateX(-Math.PI / 2)
+  const warning = new T.InstancedMesh(stamp, emissive(0xff321c, {opacity:.72}), 81)
+  const blocked = new T.InstancedMesh(
+    new T.RingGeometry(.42, .48, 4, Math.PI / 4).rotateX(-Math.PI / 2),
+    emissive(0xffc392), 81
+  )
+  const transform = new T.Matrix4()
+  warning.frustumCulled = blocked.frustumCulled = false
+  scene.add(warning, blocked)
+  return state => {
+    let count = 0
+    for (let index = 0; index < 81; index++) {
+      const x = index % 9
+      const z = Math.floor(index / 9)
+      if (!incoming(state, {x,z})) continue
+      warning.setMatrixAt(count, transform.makeTranslation(x, .045, z))
+      blocked.setMatrixAt(count, transform.makeTranslation(x, .05, z))
+      count++
+    }
+    warning.count = blocked.count = count
+    warning.instanceMatrix.needsUpdate = true
+    blocked.instanceMatrix.needsUpdate = true
+  }
+}
+
+function slash(scene) {
+  const arc = new T.Mesh(new T.RingGeometry(.65, .759, 28, 1, 0, 2.86), emissive(0xffefb9))
+  const trail = new T.Mesh(new T.BoxGeometry(.046, .049, 1), emissive(0xffc961))
+  const shards = new T.InstancedMesh(new T.OctahedronGeometry(.055), emissive(0xffde77), 15)
+  const transform = new T.Matrix4()
+  shards.frustumCulled = false
+  scene.add(arc, trail, shards)
+  return (state, hit, age) => {
+    const visible = Boolean(hit) && age < .45
+    arc.visible = shards.visible = visible
+    trail.visible = visible && age < .18
+    if (!visible) return
+    const dx = hit.x - state.hero.x
+    const dz = hit.z - state.hero.z
+    const yaw = Math.atan2(dx, dz)
+    const step = Math.min(age / .14, 1)
+    const length = Math.hypot(dx, dz) * step
+    trail.scale.z = length
+    trail.position.set(state.hero.x + dx * step / 2, .86, state.hero.z + dz * step / 2)
+    trail.rotation.y = yaw
+    arc.position.set(hit.x, .72, hit.z)
+    arc.rotation.set(.98, yaw + age * 9, .52)
+    arc.material.opacity = Math.max(0, Math.min(1, 1.6 - age * 4))
+    const flight = Math.max(0, (age - .08) / .37)
+    for (let i = 0; i < shards.count; i++) {
+      const angle = i * 2.399
+      const h = flight * (1 - flight)
+      const reach = flight * (.5 + i % 3 * .18)
+      transform.makeScale(h * 4, h * 9, h * 4)
+      transform.setPosition(hit.x + Math.cos(angle) * reach,
+        .64 + h * (i % 5 + 1), hit.z + Math.sin(angle) * reach)
+      shards.setMatrixAt(i, transform)
+    }
+    shards.instanceMatrix.needsUpdate = true
+  }
+}
+
+export function effects(scene) {
+  const torch = torchPool(scene)
+  const warnings = attackTiles(scene)
+  const impact = slash(scene)
+  const cursor = new T.Mesh(
+    new T.BoxGeometry(.94, .018, .94), emissive(0xffdf84, {opacity:.39})
+  )
+  scene.add(cursor)
+  cursor.visible = false
+  return {
+    cursor,
+    update(state) {
+      warnings(state)
+      torch.focus(state)
+    },
+    animate(state, brand, time, age, hit) {
+      torch.flicker(brand, time)
+      impact(state, hit, age)
     }
   }
-  return {update,animate}
 }

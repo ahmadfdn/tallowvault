@@ -8,5 +8,5 @@ export function inventory(s){
   const w=weapons[s.weapon]
   return '<small>Inventory</small><h2><svg viewBox="0 0 32 32"><path d="'+icons[s.weapon]+'" stroke="#ffcf69" stroke-width="2.3" fill="none"/></svg>'+w.name+' +'+s.temper+'</h2>'+
     '<p>'+w.trait+' · Range '+w.reach+'</p><div class="line"></div>'+
-    '<div class="row"><span class="gold">◆ Salt '+s.salt+'</span><span>♜ Guard '+s.guard+'</span><span>♥ '+s.vials+'</span></div>'
+    '<div class="row"><span class="gold">◆ Salt '+s.salt+'</span><span>Guard '+s.guard+'</span><span>Vials '+s.vials+'</span></div>'
 }

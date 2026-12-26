@@ -48,7 +48,9 @@ export function chamber(s){
       else box(depth,y,u,d,h,w,c)
     }
     for(let i=-1;i<=9;i++){
-      const gate=i===4
+      const gate=i===4 && s.doors.some(door=>along
+        ? door.z === (front ? 8 : 0)
+        : door.x === (front ? 8 : 0))
       const pillar=[-1,2,6,9].includes(i)
       const height=front?.24:pillar?2.18:1.39
       block(i,-.65,0,.995,1.16,.97,dark)
@@ -82,7 +84,8 @@ export function chamber(s){
         if(i%2===0)block(i,1.3,1.14,.12,2,.11,0x9e7246)
       }
     }
-    if(!front){
+    const canEnter = s.doors.some(door => along ? door.z === 0 : door.x === 0)
+    if (!front && canEnter) {
       for(const u of [3.26,4.74]){
         block(u,1,0,.4,2.24,.92,dark)
         block(u,1,-.49,.21,2.15,.06,trim)

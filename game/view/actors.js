@@ -1,0 +1,86 @@
+import * as T from '../vendor/three.module.min.js'
+import { keeper, torch } from '../world/keeper.js'
+import { effigy } from '../world/bestiary.js'
+import { relic } from '../world/relics.js'
+import { flame, inTorchlight } from '../combat/torch.js'
+
+// Clones reuse the immutable baked geometry for each silhouette and armor state.
+export function procession(scene) {
+  const originals = new Map()
+  const figures = new T.Group()
+  const brand = torch()
+  const contact = new T.InstancedMesh(
+    new T.CircleGeometry(.43, 16).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({color:0x081012, transparent:true, opacity:.49, depthWrite:false}),
+    32
+  )
+  const matrix = new T.Matrix4()
+  scene.add(figures, brand, contact)
+  contact.frustumCulled = false
+  let actors = new Map()
+
+  function clone(key, factory) {
+    if (!originals.has(key)) originals.set(key, factory())
+    const model = originals.get(key).clone()
+    figures.add(model)
+    return model
+  }
+
+  function assemble(state, crossing) {
+    figures.clear()
+    const old = actors
+    actors = new Map()
+    function position(model, tile, key, yaw) {
+      const previous = !crossing && old.get(key)
+      const from = previous ? previous.to : tile
+      const to = {x:tile.x, z:tile.z}
+      actors.set(key, {model, from, to, yaw, primed:Boolean(tile.aim)})
+    }
+    const hero = clone(state.weapon, () => keeper(state.weapon))
+    position(hero, state.hero, 'hero', .52)
+    for (const foe of state.foes) {
+      const lit = inTorchlight(state, foe)
+      const enemy = clone(foe.type + lit, () => effigy(foe.type, lit))
+      position(enemy, foe, foe.id, .53 + Math.sign(state.hero.x - foe.x) * .35)
+    }
+    const piles = new Set()
+    for (const prize of state.drops) {
+      const index = prize.x + 9 * prize.z
+      if (piles.has(index)) continue
+      piles.add(index)
+      const model = clone('loot-' + prize.item, () => relic(prize.item))
+      model.position.set(prize.x, 0, prize.z)
+      model.rotation.y = .46
+    }
+  }
+
+  function move(state, time, age, hit) {
+    let count = 0
+    const step = Math.min(age / .21, 1)
+    const easing = 1 - (1 - step) ** 3
+    const kick = Math.sin(Math.PI * step)
+    for (const [key, actor] of actors) {
+      const {model, from, to, yaw, primed} = actor
+      const moving = from.x !== to.x || from.z !== to.z
+      const point = model.position
+      point.x = from.x + (to.x - from.x) * easing
+      point.z = from.z + (to.z - from.z) * easing
+      point.y = moving ? kick * .14 : 0
+      model.rotation.y = yaw
+      model.rotation.z = hit?.id === key ? kick * .38 : 0
+      model.rotation.x = primed ? -.1 + Math.sin(time * 5) * .06 : 0
+      if (key === 'hero' && hit) {
+        const weight = state.weapon === 'bow' ? .04 : .15
+        point.x += (hit.x - to.x) * kick * weight
+        point.z += (hit.z - to.z) * kick * weight
+        model.rotation.y += kick * Math.atan2(hit.x - to.x, hit.z - to.z)
+      }
+      contact.setMatrixAt(count++, matrix.makeTranslation(point.x, .023, point.z))
+    }
+    const p = state.anchor ? flame(state) : actors.get('hero').model.position
+    brand.position.set(p.x + (state.anchor ? -.43 : .47), 0, p.z + (state.anchor ? .23 : -.06))
+    contact.count = count
+    contact.instanceMatrix.needsUpdate = true
+  }
+  return {assemble, move, brand}
+}

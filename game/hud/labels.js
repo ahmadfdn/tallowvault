@@ -1,31 +1,62 @@
 import {forecast} from '../combat/strike.js'
-import {incoming} from '../combat/monsters.js'
 
 export function labels(s,view,target){
-  const placed=[]
-  const bodies=[s.hero,...s.foes].map(f=>view.screen(f,1))
-  let html=''
-  function label(p,h,c,text,attr=''){
-    let [x,y]=view.screen(p,h)
-    const w=innerWidth*.092
-    const conflict=()=>placed.some(([a,b])=>Math.abs(a-x)<w&&Math.abs(b-y)<w*.285)||
-      bodies.some(([a,b])=>Math.abs(a-x)<w*.66&&Math.abs(b-y+12)<innerHeight*.069)
-    let tries=0
-    while(conflict()&&tries++<12){
-      if(tries%2===1)x+=x>innerWidth/2?w*.62:-w*.62
-      else y-=w*.29
+  const occupied = []
+  const bodies = [s.hero, ...s.foes].map(actor => view.screen(actor, 1))
+  const markup = []
+  const unit = innerWidth / 1280
+  const lower = innerHeight * .84
+  const avoid = ['objective', 'map', 'options', 'pack'].map(id =>
+    document.getElementById(id).getBoundingClientRect())
+
+  function available(x, y, width, height) {
+    if (x < width || x > innerWidth - width || y > lower || y < height + 5) return false
+    if (avoid.some(rect => x + width > rect.left && x - width < rect.right &&
+        y > rect.top && y - height < rect.bottom)) return false
+    if (occupied.some(rect => Math.abs(rect.x - x) < rect.width + width &&
+        y > rect.top && y - height < rect.bottom)) return false
+    return !bodies.some(([a,b]) => Math.abs(a - x) < width + 23 * unit &&
+      Math.abs(b - y + height / 2) < innerHeight * .068)
+  }
+
+  function place(point, elevation, classes, caption, width, attributes = '') {
+    const [cx, cy] = view.screen(point, elevation)
+    const gap = unit * 39
+    const half = unit * width / 2
+    const direction = cx > innerWidth / 2 ? 1 : -1
+    let location
+    for (const row of [0, -1, 1, -2, 2, -3]) {
+      const y = Math.min(lower, Math.max(gap + 4, cy + gap * row))
+      for (const column of [0, 1, -1, 2, -2]) {
+        const x = cx + direction * column * (half + unit * 32)
+        if (!available(x, y, half, gap)) continue
+        location = {x, y}
+        break
+      }
+      if (location) break
     }
-    y=Math.max(34,y)
-    placed.push([x,y])
-    html+='<span '+attr+' class="'+c+'" style="left:'+x+'px;top:'+y+'px">'+text+'</span>'
+    const {x,y} = location || {x:cx, y:Math.max(gap, Math.min(cy, lower))}
+    occupied.push({x, width:half, top:y - gap, bottom:y + 2})
+    const style = 'left:' + x + 'px;top:' + y + 'px'
+    markup.push('<span ' + attributes + ' class="' + classes + '" style="' + style + '">' + caption + '</span>')
   }
-  for(const f of s.foes){
-    const {lit,reach,damage}=forecast(s,f)
-    const name=(f.aim?'! ':'')+(lit?'✦ LIT +50%':'⬟ SHADOW')+(reach?' · '+damage:'')
-    label(f,f.type==='regent'?2.89:f.type==='brute'?2.19:1.82,'tag'+(lit?' lit':'')+(target===f.id?' target':''),
-      name+'<div class="bar"><i style="width:'+100*f.hp/f.max+'%"></i></div>','data-id="'+f.id+'"')
+
+  for (const enemy of s.foes) {
+    const {lit, reach, damage} = forecast(s, enemy)
+    const badge = lit ? '✦ LIT +50%' : '⬟ SHADOW'
+    const threat = enemy.aim ? '! ' : ''
+    const impact = s.events.find(event => event.kind === 'cut' && event.id === enemy.id)
+    const amount = reach ? ' · ' + damage : ''
+    const loss = impact ? '<b class="wound">−' + impact.dealt + '</b>' : ''
+    const bar = '<div class="bar"><i style="width:' + (100 * enemy.hp / enemy.max) + '%"></i></div>'
+    const elevation = enemy.type === 'regent' ? 2.98 : enemy.type === 'brute' ? 2.22 : 1.85
+    const style = 'tag' + (lit ? ' lit' : '') + (target === enemy.id ? ' target' : '')
+    place(enemy, elevation, style, loss + threat + badge + amount + bar, impact ? 188 : 134, 'data-id="' + enemy.id + '"')
   }
-  for(const d of s.doors)label(d,.32,'door'+(!s.foes.length?' open':''),(s.foes.length?'× ':'↗ ')+d.label)
-  for(const e of s.events)if(e.kind==='cut')label(e,1.33,'door hit','−'+e.damage)
-  return html
+  for (const door of s.doors) {
+    const open = s.foes.length === 0
+    const marker = open ? '↗ ' : '× '
+    place(door, .32, open ? 'door open' : 'door', marker + door.label, 104)
+  }
+  return markup.join('')
 }

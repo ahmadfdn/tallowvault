@@ -1,36 +1,77 @@
-import {steps,shift,same,inside} from './rooms.js'
-const keys={f:'plant',e:'next',' ':'attack',q:'swap',h:'vial',t:'temper',x:'wait',
-  escape:'pause',r:'restart',n:'new',v:'mute',m:'motion'}
-const cardinal=['w','d','s','a']
-export function bind(get,view,act,options){
-  addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
-    const k=e.key.toLowerCase(),i=cardinal.indexOf(k)
-    if(k===' '&&e.target.tagName==='BUTTON')return
-    if(i<0&&!keys[k])return
-    e.preventDefault()
-    act(i>=0?shift(get().hero,steps[i]):keys[k])
-  })
-  function point(e){
-    const s=get()
-    const p=view.tile(e.clientX,e.clientY)
-    const label=e.target.closest('[data-id]')
-    if(label)return {attack:Number(label.dataset.id)}
-    const foe=s.foes.find(f=>{
-      const [x,y]=view.screen(f,.79)
-      return Math.hypot(x-e.clientX,(y-e.clientY)*.72)<innerHeight*.044
-    })||s.foes.find(f=>same(f,p))
-    return foe?{attack:foe.id}:p
+import { steps, shift, same, inside } from './rooms.js'
+
+const commands = {
+  f:'plant', e:'next', ' ':'attack', q:'swap',
+  h:'vial', t:'temper', x:'wait', escape:'pause',
+  r:'restart', n:'new', v:'mute', m:'motion'
+}
+const arrows = ['arrowup','arrowright','arrowdown','arrowleft']
+
+function keyAction(event, state) {
+  const key = event.key.toLowerCase()
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.target.tagName === 'INPUT' && arrows.includes(key)) return
+  if (event.target.tagName === 'BUTTON' && key === ' ') return
+  const axis = arrows.includes(key) ? arrows.indexOf(key) : ['w','d','s','a'].indexOf(key)
+  if (axis !== -1) return shift(state.hero, steps[axis])
+  return commands[key]
+}
+
+function pick(event, state, view) {
+  const label = event.target.closest('[data-id]')
+  if (label) return {attack:Number(label.dataset.id)}
+  const tile = view.tile(event.clientX, event.clientY)
+  let candidate
+  let minimum = innerHeight * .044
+  for (const foe of state.foes) {
+    const [x,y] = view.screen(foe, .79)
+    const offset = Math.hypot(event.clientX - x, .72 * (event.clientY - y))
+    if (offset < minimum) {
+      candidate = foe
+      minimum = offset
+    }
   }
-  addEventListener('click',e=>{
-    const button=e.target.closest('[data-action]')
-    if(button)act(button.dataset.action)
-    else if(!options.paused&&!get().result)act(point(e))
+  candidate ??= state.foes.find(foe => same(foe, tile))
+  return candidate ? {attack:candidate.id} : tile
+}
+
+export function controls(read, view, options, act, preview) {
+  const playing = () => !options.paused && !read().result
+  const held = new Set()
+  addEventListener('keydown', event => {
+    const command = keyAction(event, read())
+    if (!command) return
+    event.preventDefault()
+    if (event.repeat || held.has(event.code)) return
+    held.add(event.code)
+    view.hover(null)
+    act(command)
   })
-  addEventListener('pointermove',e=>{
-    const a=point(e)
-    view.hover(!options.paused&&!get().result&&inside(a)&&!e.target.closest('button')?a:null)
+  addEventListener('keyup', event => held.delete(event.code))
+  addEventListener('blur', () => {
+    held.clear()
+    if (playing()) act('pause')
   })
-  addEventListener('input',e=>{if(e.target.type==='range')options.volume=Number(e.target.value)})
-  addEventListener('blur',()=>{if(!options.paused&&!get().result)act('pause')})
+  addEventListener('click', event => {
+    const button = event.target.closest('[data-action]')
+    if (button) {
+      if (event.detail > 0) button.blur()
+      act(button.dataset.action)
+    } else if (playing()) {
+      const command = pick(event, read(), view)
+      act(command)
+    }
+  })
+  addEventListener('pointermove', event => {
+    if (!playing() || event.target.closest('button')) {
+      view.hover(null)
+      return
+    }
+    const action = pick(event, read(), view)
+    view.hover(inside(action) ? action : null)
+    if (action.attack !== undefined) preview(action.attack)
+  })
+  addEventListener('input', event => {
+    if (event.target.type === 'range') options.volume = Number(event.target.value)
+  })
 }

@@ -1,59 +1,93 @@
-import {distance} from './torch.js'
-import {at,same,free,steps,shift} from '../crawl/rooms.js'
+import { distance } from './torch.js'
+import { same, free, steps, shift, inside } from '../crawl/rooms.js'
 
-const traits={
-  husk:['Wax husk',12,3,1.5],
-  brute:['Moldbreaker',21,6,1.5],
-  archer:['Salt seer',10,4,5],
-  regent:['The Tithe King',52,9,2.5]
-}
-export function spawn(type,x,z,id,floor){
-  const [name,hp,power,reach]=traits[type]
-  const max=hp+floor*3
-  return {type,name,hp:max,max,power:power+floor,reach,x,z,id,aim:null}
+const roster = {
+  husk: {name:'Wax husk', health:12, hit:3, range:1.5},
+  brute: {name:'Moldbreaker', health:21, hit:6, range:1.5},
+  archer: {name:'Salt seer', health:10, hit:4, range:5},
+  regent: {name:'The Tithe King', health:52, hit:9, range:2.5}
 }
 
-function pursue(s,f){
-  const queue=[{p:s.hero}],seen=new Set()
-  for(const {p} of queue){
-    if(distance(f,p)===1 && free(s,p))return p
-    for(const step of steps){
-      const q=shift(p,step), key=q.x+9*q.z
-      if(free(s,q)&&!seen.has(key)){
-        seen.add(key)
-        queue.push({p:q})
-      }
+export function spawn(type, x, z, id, floor) {
+  const archetype = roster[type]
+  const max = archetype.health + floor * 3
+  return {
+    id, type, name:archetype.name,
+    x, z, max, hp:max,
+    power: archetype.hit + floor,
+    reach: archetype.range,
+    aim: null
+  }
+}
+
+// Flood out from the player, preserving the compass order at equal distance.
+// An enemy moves to the nearest open neighbor on a shortest path.
+function approach(state, actor) {
+  const frontier = [state.hero]
+  const visited = new Set()
+  for (const tile of frontier) {
+    if (tile !== state.hero && distance(actor, tile) === 1) return tile
+    for (const direction of steps) {
+      const candidate = shift(tile, direction)
+      if (!free(state, candidate)) continue
+      const index = candidate.z * 9 + candidate.x
+      if (visited.has(index)) continue
+      visited.add(index)
+      frontier.push(candidate)
     }
   }
+  return null
 }
 
-function danger(f,h){
-  if(f.type==='regent'){
-    const tiles=[at(h.x,h.z),...steps.map(d=>shift(h,d))]
-    if(f.hp<=f.max/2)for(let i=-1;i<=1;i++)for(let j of [-1,1])if(i)tiles.push(at(h.x+i,h.z+j))
-    return tiles
-  }
-  return [at(h.x,h.z)]
-}
-
-export function enemyTurn(s) {
-  for(const f of s.foes){
-    if(f.aim){
-      if(f.aim.some(p=>same(p,s.hero))){
-        const damage=Math.max(1,f.power-s.guard)
-        s.hp=Math.max(0,s.hp-damage)
-        s.events.push({kind:'hurt',damage,id:f.id,...s.hero})
-        if(!s.hp){s.result='lost';s.cause=f.name+' hit for '+damage;break}
-      }else s.events.push({kind:'dodge',id:f.id})
-      f.aim=null
-    }else if(distance(f,s.hero)<=f.reach){
-      f.aim=danger(f,s.hero)
-    }else{
-      const dest=pursue(s,f)
-      if(dest)Object.assign(f,dest)
+function attackPattern(enemy, hero) {
+  const danger = [{x:hero.x, z:hero.z}]
+  if (enemy.type !== 'regent') return danger
+  for (const step of steps) danger.push(shift(hero, step))
+  // In the second phase the crown slam also reaches the four corners.
+  if (enemy.hp * 2 <= enemy.max) {
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) danger.push(shift(hero, {x,z}))
     }
   }
+  return danger.filter(inside)
 }
-export function incoming(s,tile=s.hero) {
-  return s.foes.reduce((sum,f)=>sum+(f.aim?.some(p=>same(p,tile))?Math.max(1,f.power-s.guard):0),0)
+
+function threatenedDamage(enemy, guard, destination) {
+  if (!enemy.aim?.some(tile => same(tile, destination))) return 0
+  return Math.max(1, enemy.power - guard)
+}
+
+export function incoming(state, destination = state.hero) {
+  let total = 0
+  for (const foe of state.foes) total += threatenedDamage(foe, state.guard, destination)
+  return total
+}
+
+function releaseAttack(state, enemy) {
+  const damage = threatenedDamage(enemy, state.guard, state.hero)
+  const origin = {x:enemy.x, z:enemy.z}
+  const destination = enemy.aim[0]
+  enemy.aim = null
+  const kind = damage > 0 ? 'hurt' : 'dodge'
+  state.events.push({kind, damage, id:enemy.id, origin, destination})
+  state.hp = Math.max(0, state.hp - damage)
+  if (state.hp === 0) {
+    state.result = 'lost'
+    state.cause = enemy.name + ' hit for ' + damage
+  }
+}
+
+export function enemyTurn(state) {
+  for (const enemy of state.foes) {
+    if (enemy.aim) {
+      releaseAttack(state, enemy)
+      if (state.result) return
+    } else if (distance(enemy, state.hero) <= enemy.reach) {
+      enemy.aim = attackPattern(enemy, state.hero)
+      state.events.push({kind:'aim', id:enemy.id})
+    } else {
+      const next = approach(state, enemy)
+      if (next) Object.assign(enemy, next)
+    }
+  }
 }

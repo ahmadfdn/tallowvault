@@ -5,46 +5,75 @@ import {free,same,at} from './rooms.js'
 import {enter} from './expedition.js'
 import {takeLoot,drink,sharpen} from './loot.js'
 
-export function refusal(s,a){
-  if(s.result)return 'Run ended'
-  if(a==='plant'||a==='wait')return ''
-  if(a==='vial')return !s.vials?'No vials':s.hp>=s.max?'Health full':''
-  if(a==='temper')return s.salt<3?'Need 3 salt':''
-  if(a==='swap')return s.weapons.length<2?'Collect another weapon':''
-  if(a?.attack!==undefined){
-    const f=s.foes.find(f=>f.id===a.attack)
-    return !f?'No target':forecast(s,f).reach?'':'Out of reach'
+export function refusal(state, action) {
+  if (state.result) return 'Run ended'
+  switch (action) {
+    case 'plant':
+    case 'wait': return ''
+    case 'vial':
+      if (!state.vials) return 'Out of vials'
+      return state.hp >= state.max ? 'Already at full health' : ''
+    case 'temper': return state.salt < 3 ? 'Forge needs 3 salt' : ''
+    case 'swap': return state.weapons.length < 2 ? 'Find gear in a chest' : ''
   }
-  if(!a||distance(s.hero,a)!==1)return 'Choose a neighboring tile'
-  if(!free(s,a))return 'Blocked'
-  if(s.doors.some(d=>same(d,a))&&s.foes.length)return 'Clear the room first'
-  return ''
+  if (action?.attack !== undefined) {
+    const enemy = state.foes.find(f => f.id === action.attack)
+    if (!enemy) return 'No target'
+    if (!forecast(state, enemy).reach) return 'Out of reach · move closer'
+    return ''
+  }
+  if (!action || distance(state.hero, action) !== 1) return 'Move one tile with WASD'
+  if (!free(state, action)) return 'Blocked tile'
+  const locked = state.foes.length && state.doors.some(d => same(d, action))
+  return locked ? 'Defeat the monsters to open gates' : ''
 }
 
-export function turn(s,a){
-  const err=refusal(s,a)
-  if(err)return false
-  s.events=[]
-  s.turn++
-  if(a==='plant')s.note=plantOrRecall(s)
-  else if(a==='vial')s.note=drink(s)
-  else if(a==='temper')s.note=sharpen(s)
-  else if(a==='swap'){
-    s.weapon=s.weapons[(s.weapons.indexOf(s.weapon)+1)%s.weapons.length]
-    s.note='Equipped '+s.weapon
-  }else if(a==='wait')s.note='Held position'
-  else if(a.attack!==undefined){
-    s.note=strike(s,s.foes.find(f=>f.id===a.attack),free)
-    if(!s.foes.length&&s.heart){s.result='won';s.cause='Tithe King defeated · Heart recovered';return true}
-  }else{
-    const door=s.doors.find(d=>same(d,a))
-    if(door){
-      enter(s,door.to,door.x===0?at(7,4):door.x===8?at(1,4):door.z===8?at(4,1):at(4,7))
-      return true
+function crossThreshold(state, door) {
+  const arrival = door.x === 0 ? at(7,4) : door.x === 8 ? at(1,4)
+    : door.z === 8 ? at(4,1) : at(4,7)
+  enter(state, door.to, arrival)
+  const prize = takeLoot(state)
+  if (prize) state.note = 'Arrival · ' + prize
+  else if (!state.foes.length) state.note = 'Room cleared · choose a gate'
+}
+
+function resolveAction(state, action) {
+  switch (action) {
+    case 'plant': return plantOrRecall(state)
+    case 'vial': return drink(state)
+    case 'temper': return sharpen(state)
+    case 'wait': return 'Held position'
+    case 'swap': {
+      const index = state.weapons.indexOf(state.weapon)
+      state.weapon = state.weapons[(index + 1) % state.weapons.length]
+      return 'Equipped ' + state.weapon
     }
-    s.hero=at(a.x,a.z)
-    s.note=takeLoot(s)||'Moved one tile'
   }
-  enemyTurn(s)
+  if (action.attack !== undefined) {
+    const enemy = state.foes.find(f => f.id === action.attack)
+    return strike(state, enemy, free)
+  }
+  state.hero = at(action.x, action.z)
+  return takeLoot(state) || (state.anchor ? 'Torch remains planted' : 'Carrying torch')
+}
+
+export function turn(state, action) {
+  if (refusal(state, action)) return false
+  state.events = []
+  state.turn += 1
+  const door = state.doors.find(d => same(d, action))
+  if (door) {
+    crossThreshold(state, door)
+    return true
+  }
+  state.note = resolveAction(state, action)
+  if (!state.foes.length && state.heart) {
+    state.result = 'won'
+    state.cause = 'Tithe King and guards slain · Heart recovered'
+  } else {
+    enemyTurn(state)
+    const damage = state.events.filter(e => e.kind === 'hurt').reduce((n, e) => n + e.damage, 0)
+    if (damage) state.note += ' · Lost ' + damage + ' HP'
+  }
   return true
 }

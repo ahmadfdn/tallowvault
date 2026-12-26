@@ -58,3 +58,28 @@ kbd{display:inline-grid;place-items:center;min-width:1.52vw;height:1.54vw;paddin
 .modal button{margin:.42vw}
 input{accent-color:#fbd077;vertical-align:middle;width:8vw}
 @media(max-aspect-ratio:4/3){#pack,#options{bottom:11vh}#objective{top:10vh}}
+.routes{margin:1vw 0;border-top:1px solid #926e3a;border-bottom:1px solid #926e3a;padding:.6vw 0}
+.route{display:grid;grid-template-columns:repeat(3,1fr);text-align:left;font:1vw/1.75 Georgia}
+.route span{white-space:nowrap}
+.modal{width:42vw}
+.crest{font-size:4vw;color:#ffd27d}
+#toast{white-space:pre;font-size:1.24vw;color:#ffdb8b;border:1px solid #ad8652}
+#toast.danger{color:#ffc5b5;background:#3b1412;border-color:#f28965}
+#options{width:18.1vw}
+#options .row{font-size:1.03vw}
+.tag{font-size:1vw}
+@media(max-height:615px){.modal{max-height:91vh;overflow-y:auto}}
+.ending .modal{width:52vw;background:radial-gradient(ellipse at 50% 20%,#243d38,#061416 74%)}
+.ending .modal h2{font-size:4.2vw}
+.ending .modal p{font-size:1.42vw}
+.ending .modal button{font-size:1.45vw;border:1px solid var(--line);padding:.74vw 1.4vw}
+.ending .route{font-size:1.18vw}
+#objective{background:linear-gradient(90deg,#061316 0%,#061316ec 93%,transparent)}
+header{background:#061316ed;padding:.34vw .7vw .48vw .42vw}
+#pack .row{font-size:1.12vw}
+#vital{font-size:1.17vw}
+nav button.primary{background:#763a10}
+.tag.target{outline-color:#ffebc4}
+.tag .bar{height:.32vw}
+.wound{color:#fff;background:#8a2214;padding:.17vw .42vw;margin-right:.45vw}
+.tag{background:#061416}
