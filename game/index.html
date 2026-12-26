@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TALLOWVAULT • The wick keeper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./hud/vault.css">
+</head>
+<body>
+<canvas id="crypt" aria-label="Tallowvault dungeon. Move one tile with WASD or click a neighboring tile."></canvas>
+<main id="interface">
+<header><div class="seal">♦</div><div><h1>TALLOWVAULT</h1><div id="vital"></div></div></header>
+<section id="objective"></section>
+<section id="map"></section>
+<div id="labels"></div>
+<section id="pack"></section>
+<section id="options"></section>
+<div id="toast" role="status"></div>
+<nav id="belt"></nav>
+<div id="overlay" hidden></div>
+</main>
+<script type="module" src="./crawl/play.js"></script>
+</body>
+</html>
