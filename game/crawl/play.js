@@ -22,6 +22,7 @@ function closestTarget() {
 }
 
 function refreshHud() {
+  view.retarget(options.target)
   const focused = document.activeElement?.dataset.action
   paint(state, options, view)
   if (focused) document.querySelector('[data-action="' + focused + '"]')?.focus()

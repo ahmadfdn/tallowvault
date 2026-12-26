@@ -8,7 +8,10 @@ import { flame, inTorchlight } from '../combat/torch.js'
 export function procession(scene) {
   const originals = new Map()
   const figures = new T.Group()
-  const brand = torch()
+  const brand = new T.Group()
+  const carried = torch()
+  const planted = torch(true)
+  brand.add(carried,planted)
   const contact = new T.InstancedMesh(
     new T.CircleGeometry(.43, 16).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({color:0x081012, transparent:true, opacity:.49, depthWrite:false}),
@@ -18,6 +21,8 @@ export function procession(scene) {
   scene.add(figures, brand, contact)
   contact.frustumCulled = false
   let actors = new Map()
+  let plantedSide = -1
+  let lastAnchor = null
 
   function clone(key, factory) {
     if (!originals.has(key)) originals.set(key, factory())
@@ -27,6 +32,16 @@ export function procession(scene) {
   }
 
   function assemble(state, crossing) {
+    carried.visible = !state.anchor
+    planted.visible = Boolean(state.anchor)
+    if (state.anchor !== lastAnchor) {
+      lastAnchor = state.anchor
+      if (lastAnchor) {
+        // Brace the shaft on the outward corner of its tile. Retain the
+        // same corner while the keeper and enemies move around the wick.
+        plantedSide = lastAnchor.x > lastAnchor.z ? 1 : -1
+      }
+    }
     figures.clear()
     const old = actors
     actors = new Map()
@@ -71,7 +86,8 @@ export function procession(scene) {
       model.rotation.z = hit?.id === key ? kick * .38 : 0
       model.rotation.x = primed ? -.1 + Math.sin(time * 5) * .06 : 0
       if (key === 'hero' && hit) {
-        const weight = state.weapon === 'bow' ? .04 : .15
+        const casting = state.weapon === 'lance' || state.weapon === 'chain'
+        const weight = state.weapon === 'bow' || casting ? .04 : .15
         point.x += (hit.x - to.x) * kick * weight
         point.z += (hit.z - to.z) * kick * weight
         model.rotation.y += kick * Math.atan2(hit.x - to.x, hit.z - to.z)
@@ -80,9 +96,14 @@ export function procession(scene) {
     }
     const p = state.anchor ? flame(state) : actors.get('hero').model.position
     brand.visible = !state.out
-    brand.position.set(p.x + (state.anchor ? -.43 : .47), 0, p.z + (state.anchor ? .23 : -.06))
+    const brandX = state.anchor ? .47 * plantedSide : .47
+    const brandZ = state.anchor ? -.46 * plantedSide : -.06
+    brand.position.set(p.x + brandX, 0, p.z + brandZ)
     contact.count = count
     contact.instanceMatrix.needsUpdate = true
   }
-  return {assemble, move, brand}
+  function keeperModel() {
+    return actors.get('hero').model
+  }
+  return {assemble, move, brand, keeperModel}
 }

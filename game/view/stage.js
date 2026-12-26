@@ -6,6 +6,8 @@ import { isometric } from './camera.js'
 import { lighting } from './light.js'
 import { effects } from './effects.js'
 import { procession } from './actors.js'
+import { pikeGuide } from './pike-aim.js'
+import { weaponContact } from './weapon-contact.js'
 
 export function stage(canvas) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true})
@@ -21,6 +23,8 @@ export function stage(canvas) {
   const light = lighting(scene)
   const cast = procession(scene)
   const vfx = effects(scene)
+  const aim = pikeGuide(scene)
+  const contact = weaponContact(scene, lens.camera)
   let state, roomKey, strike
   let stopped = false
   let changedAt = 0
@@ -35,6 +39,7 @@ export function stage(canvas) {
     const age = stopped ? 1 : Math.max(0, (now - changedAt) / 1000)
     cast.move(state, clock, age, strike)
     vfx.animate(state, cast.brand, clock, age, strike)
+    contact.draw(cast.keeperModel(), age)
     // Refresh once more at foot contact so shadows do not stay on the origin tile.
     renderer.shadowMap.needsUpdate = dirtyShadow || (previousAge < .21 && age >= .21)
     dirtyShadow = false
@@ -74,9 +79,14 @@ export function stage(canvas) {
     cast.assemble(state, crossing)
     light(state)
     vfx.update(state)
+    contact.arm(state)
+    aim(state, options.target)
     dirtyShadow = true
     changedAt = performance.now()
     settings(options)
+  }
+  function retarget(id) {
+    if (state && aim(state, id)) draw(performance.now())
   }
   function hover(tile) {
     const cursor = vfx.cursor
@@ -99,5 +109,5 @@ export function stage(canvas) {
   addEventListener('resize', resize)
   resize()
   requestAnimationFrame(loop)
-  return {advance, settings, hover, report, ...lens}
+  return {advance, settings, hover, retarget, report, ...lens}
 }

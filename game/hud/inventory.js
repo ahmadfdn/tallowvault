@@ -8,14 +8,54 @@ const icons={
   maul:'M7 29L19 15M8 9L15 2L30 16L23 23Z',
   lance:'M4 28L27 5M9 12L10 22L21 23M9 12L18 3M21 23L30 14'
 }
-export function inventory(s){
-  const w=weapons[s.weapon]
-  const rack=s.weapons.map((key,i)=>'<button aria-label="'+weapons[key].name+'" class="'+(key===s.weapon?'chosen':'')+
-    '" data-action="gear-'+key+'">'+(i+1)+'<svg viewBox="0 0 32 32"><path d="'+icons[key]+'" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button>').join('')
-  const charms=s.relics.map(i=>'✧ '+pacts[i][0]).join('  ')
-  return '<small>Inventory</small><h2><svg viewBox="0 0 32 32"><path d="'+icons[s.weapon]+'" stroke="#ffcf69" stroke-width="2.3" fill="none"/></svg>'+w.name+' +'+s.temper+'</h2>'+
-    '<p>'+w.trait+' · Range '+reachOf(s)+'</p>'+
-    (s.weapons.length>1?'<div class="rack">'+rack+'</div>':'')+
-    (charms?'<p class="charms">'+charms+'</p>':'')+'<div class="line"></div>'+
-    '<div class="row"><span class="gold">◆ Salt '+s.salt+'</span><span>Guard '+s.guard+'</span><span>Vials '+s.vials+'</span></div>'
+const lock = '<svg aria-hidden="true" viewBox="0 0 24 24">' +
+  '<path d="M6.5 11V8a5.5 5.5 0 0 1 11 0v3" stroke="currentColor" fill="none" stroke-width="2.4"/>' +
+  '<rect x="4" y="10" width="16" height="12" rx="2" fill="currentColor"/>' +
+  '<path d="M12 14v4" stroke="#102424" stroke-width="2.5" stroke-linecap="round"/></svg>'
+
+function silhouette(weapon) {
+  const outline = icons[weapon]
+  return '<svg aria-hidden="true" viewBox="0 0 32 32"><path d="' + outline +
+    '" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg>'
+}
+
+// Slots follow pickup order, so the printed hotkey always equips the item shown.
+function weaponRack(state) {
+  const capacity = Object.keys(weapons).length
+  const cells = []
+  for (let i = 0; i < capacity; i++) {
+    const key = state.weapons[i]
+    const number = i + 1
+    if (!key) {
+      cells.push('<button disabled aria-label="Slot ' + number + ' locked">' + lock + '</button>')
+      continue
+    }
+    const equipped = key === state.weapon
+    const label = number + ' · ' + weapons[key].name
+    const attributes = [
+      'aria-label="' + label + '"',
+      'aria-pressed="' + equipped + '"',
+      'title="' + label + '"',
+      'data-action="gear-' + key + '"'
+    ]
+    cells.push('<button ' + attributes.join(' ') + '>' +
+      '<span>' + number + '</span>' + silhouette(key) + '</button>')
+  }
+  return '<div class="rack" role="group" aria-label="Weapon slots">' + cells.join('') + '</div>'
+}
+
+export function inventory(state) {
+  const item = weapons[state.weapon]
+  const count = state.weapons.length + ' / ' + Object.keys(weapons).length
+  const names = state.relics.map(index => '✧ ' + pacts[index][0])
+  return [
+    '<small class="row">Inventory<span>' + count + '</span></small>',
+    '<h2>' + silhouette(state.weapon) + item.name + ' +' + state.temper + '</h2>',
+    '<p>' + item.trait + ' · Range ' + reachOf(state) + '</p>',
+    weaponRack(state),
+    names.length ? '<p class="charms">' + names.join('  ') + '</p>' : '',
+    '<div class="line"></div>',
+    '<div class="row"><span class="gold">◆ Salt ' + state.salt + '</span>',
+    '<span>Guard ' + state.guard + '</span><span>Vials ' + state.vials + '</span></div>'
+  ].join('')
 }

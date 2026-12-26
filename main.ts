@@ -4,7 +4,12 @@ import { buildDossier } from './vendor/makefun-game.ts'
 
 const destination = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output')
 const root = import.meta.dirname
-const gallery = ['01_cover.jpg', '02_plant.jpg', '03_salt.jpg', '04_heart.jpg']
+const gallery = [
+  '01_cover.jpg',
+  '02_salt.jpg',
+  '03_archive.jpg',
+  '04_heart.jpg'
+]
 const expectedGallery = new Set(gallery)
 for (const name of readdirSync(join(root, 'screenshots'))) {
   if (!expectedGallery.has(name)) throw new Error('Unexpected gallery file ' + name)

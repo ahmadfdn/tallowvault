@@ -175,7 +175,8 @@ export function effects(scene) {
     },
     animate(state, brand, time, age, hit) {
       torch.flicker(brand, time)
-      impact(state, hit, age)
+      const special = state.weapon === 'lance' || state.weapon === 'chain'
+      impact(state, special ? null : hit, age)
       shatter.draw(age)
     }
   }

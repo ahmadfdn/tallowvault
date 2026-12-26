@@ -57,8 +57,13 @@ export function keeper(weapon){
   return build()
 }
 
-export function torch(){
+export function torch(planted=false){
   const {rod,gem,build}=sculpt()
+  if(planted){
+    rod(0,.065,0,.19,.255,.13,iron,8)
+    rod(0,.13,0,.2,.21,.03,brass,8)
+    rod(0,.21,0,.075,.16,.14,iron,8)
+  }
   rod(0,.72,0,.042,.069,1.42,iron)
   for(const h of [.13,.82,1.22,1.42])rod(0,h,0,.083,.08,.075,brass)
   rod(0,1.39,0,.166,.086,.26,brass,7)
