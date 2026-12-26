@@ -7,5 +7,6 @@ export function minimap(s){
   for(const p of s.drops)svg+=cell(p,'#ffcc4a',5)
   for(const p of s.foes)svg+=cell(p,'#ff6148',7)
   if(s.anchor)svg+=cell(s.anchor,'#ff8e00')
-  return '<small>Floor 0'+(s.floor+1)+' / 03</small><svg viewBox="0 0 90 90">'+svg+cell(s.hero,'#fffdeb')+'</svg><p>Turn '+s.turn.toLocaleString('en-US')+' · '+s.foes.length+' foes</p>'
+  const count=s.foes.length===1?'1 foe':s.foes.length+' foes'
+  return '<small>Floor 0'+(s.floor+1)+' / 05</small><svg viewBox="0 0 90 90">'+svg+cell(s.hero,'#fffdeb')+'</svg><p>Turn '+s.turn.toLocaleString('en-US')+' · '+count+'</p>'
 }

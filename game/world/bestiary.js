@@ -1,12 +1,12 @@
 import {sculpt} from './sculpt.js'
-export function effigy(type,lit){
+export function effigy(type,lit,cracked){
   const {box,rod,gem,build}=sculpt()
-  const boss=type==='regent',seer=type==='archer',heavy=type==='brute'||boss
+  const boss=type==='regent',seer=type==='archer',heavy=type==='brute'||type==='sentinel'||boss
   const bone=lit?0xffcc85:0xabcfc2
   const shell=lit?0x914226:0x175765
   const rune=lit?'!#ff9814':'!#7efff4'
   const pitch=0x10212a
-  const size=boss?1.45:heavy?1.19:1
+  const size=boss?1.68:heavy?1.19:1
   for(const i of [-1,1]){
     box(i*.17,.24,0,.145,.42,.14,pitch,.15*i)
     gem(i*.19,.11,.054,.31,.24,.43,shell)
@@ -42,8 +42,33 @@ export function effigy(type,lit){
     }
   }
   if(boss){
+    // A broken sun of floating gilt blades marks the second pattern.
+    for(let j=-5;j<=5;j++){
+      const a=j*.31, r=cracked?1.04:.85
+      const x=Math.sin(a)*r, y=1.09+Math.cos(a)*r
+      gem(x,y,-.32,.21,cracked?.87:.54,.2,0xc78b35,-a)
+      gem(x,y,-.21,.071,cracked?.68:.32,.073,cracked?'!#ff5331':'!#ffdc73',-a)
+    }
+    for(const i of [-1,1]){
+      box(.52*i,.58,-.19,.32,1.05,.24,0x971b12,.24*i)
+      rod(.53*i,.53,.19,.06,.09,1.03,0xf8ac3e)
+    }
     rod(0,1.455,0,.393,.32,.151,0xe8a53b,8)
     for(let i=0;i<8;i++)rod(.33*Math.sin(i*.785),1.67,.33*Math.cos(i*.785),0,.105,.38,0xffbb44,5)
+  }
+  if(type==='snuffer'){
+    for(const i of [-1,1]){
+      for(let j=0;j<4;j++)gem(i*(.47+j*.12),1.02+j*.09,-.08,.23,.89-j*.08,.21,0x825994,-i*.53)
+      gem(.64*i,1.18,.05,.065,.72,.065,'!#fd98ff',-i*.57)
+    }
+    rod(0,1.42,.12,.05,.36,.44,0x271932,7)
+    gem(0,1.68,.12,.13,.27,.14,'!#ffa2e9')
+  }
+  if(type==='sentinel'){
+    box(-.42,.74,.41,.63,1.08,.14,0xbf7725)
+    box(-.42,.74,.5,.53,.95,.07,0x532519)
+    box(-.42,.74,.55,.31,.31,.04,rune,.785)
+    for(let j=-2;j<=2;j++)gem(j*.093,1.54,0,.136,.62-Math.abs(j)*.09,.28,0xe13c13,-.13*j)
   }
   if(!lit&&!seer){
     rod(.32,.64,.424,.33,.33,.131,shell,6,0,0,Math.PI/2)

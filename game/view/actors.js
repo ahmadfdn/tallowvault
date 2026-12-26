@@ -40,7 +40,8 @@ export function procession(scene) {
     position(hero, state.hero, 'hero', .52)
     for (const foe of state.foes) {
       const lit = inTorchlight(state, foe)
-      const enemy = clone(foe.type + lit, () => effigy(foe.type, lit))
+      const cracked = foe.type === 'regent' && foe.hp * 2 <= foe.max
+      const enemy = clone(foe.type + lit + cracked, () => effigy(foe.type, lit, cracked))
       position(enemy, foe, foe.id, .53 + Math.sign(state.hero.x - foe.x) * .35)
     }
     const piles = new Set()
@@ -78,6 +79,7 @@ export function procession(scene) {
       contact.setMatrixAt(count++, matrix.makeTranslation(point.x, .023, point.z))
     }
     const p = state.anchor ? flame(state) : actors.get('hero').model.position
+    brand.visible = !state.out
     brand.position.set(p.x + (state.anchor ? -.43 : .47), 0, p.z + (state.anchor ? .23 : -.06))
     contact.count = count
     contact.instanceMatrix.needsUpdate = true

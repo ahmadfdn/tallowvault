@@ -1,6 +1,8 @@
 import * as T from '../vendor/three.module.min.js'
 import { flame, radius } from '../combat/torch.js'
 import { incoming } from '../combat/monsters.js'
+import { trapDamage } from '../combat/hazards.js'
+import { splinters } from './splinters.js'
 
 function gradientTexture(stops) {
   const canvas = document.createElement('canvas')
@@ -48,6 +50,7 @@ function torchPool(scene) {
 
   function focus(state) {
     const point = flame(state)
+    edge.visible = halo.visible = sparks.visible = !state.out
     edge.position.set(point.x, .039, point.z)
     edge.scale.setScalar(radius(state))
     edge.material.opacity = state.anchor ? 1 : .87
@@ -74,6 +77,11 @@ function torchPool(scene) {
 }
 
 function attackTiles(scene) {
+  const vents = new T.InstancedMesh(
+    new T.BoxGeometry(.085,.023,.43),emissive(0xffffff),24)
+  const coral = new T.Color(0xffdb97), sealed = new T.Color(0x57d3bf)
+  vents.frustumCulled=false
+  scene.add(vents)
   const stamp = new T.PlaneGeometry(.93, .93).rotateX(-Math.PI / 2)
   const warning = new T.InstancedMesh(stamp, emissive(0xff321c, {opacity:.72}), 81)
   const blocked = new T.InstancedMesh(
@@ -94,6 +102,18 @@ function attackTiles(scene) {
       count++
     }
     warning.count = blocked.count = count
+    let bars=0
+    if(state.foes.length) for(const p of state.trap.tiles){
+      const active=trapDamage(state,p)
+      for(let i=-1;i<=1;i++){
+        transform.makeRotationY(.43).setPosition(p.x+.19*i,.071,p.z)
+        vents.setMatrixAt(bars,transform)
+        vents.setColorAt(bars++,active?coral:sealed)
+      }
+    }
+    vents.count=bars
+    vents.instanceMatrix.needsUpdate=true
+    if(vents.instanceColor)vents.instanceColor.needsUpdate=true
     warning.instanceMatrix.needsUpdate = true
     blocked.instanceMatrix.needsUpdate = true
   }
@@ -137,6 +157,7 @@ function slash(scene) {
 }
 
 export function effects(scene) {
+  const shatter = splinters(scene)
   const torch = torchPool(scene)
   const warnings = attackTiles(scene)
   const impact = slash(scene)
@@ -149,11 +170,13 @@ export function effects(scene) {
     cursor,
     update(state) {
       warnings(state)
+      shatter.trigger(state)
       torch.focus(state)
     },
     animate(state, brand, time, age, hit) {
       torch.flicker(brand, time)
       impact(state, hit, age)
+      shatter.draw(age)
     }
   }
 }

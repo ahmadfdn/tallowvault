@@ -4,6 +4,7 @@ import {labels} from './labels.js'
 import { objective, routeMap, finish } from './journal.js'
 import { forecastPanel, guidance } from './forecast.js'
 import {incoming} from '../combat/monsters.js'
+import {pacts} from '../crawl/oaths.js'
 
 const el=id=>document.getElementById(id)
 function action(id,key,name,primary=false){
@@ -18,7 +19,7 @@ export function paint(s,opts,view){
   el('labels').innerHTML = labels(s, view, opts.target)
   el('toast').textContent = guidance(s, opts)
   el('toast').classList.toggle('danger', incoming(s) > 0)
-  el('belt').innerHTML=action('help','WASD','Move')+action('plant','F',s.anchor?'Recall':'Plant torch',true)+
+  el('belt').innerHTML=action('help','WASD','Move')+action('plant','F',s.out?'Relight':s.anchor?'Recall':'Plant torch',true)+
     action('attack','Space','Strike')+action('swap','Q','Swap')+action('vial','H','Heal')+
     action('temper','T','Forge')+action('pause','Esc','Menu')
   const menu=el('overlay')
@@ -26,9 +27,10 @@ export function paint(s,opts,view){
   if(menu.hidden){menu.innerHTML='';return}
   const end=s.result
   const body=end ? finish(s) : routeMap(s) +
-    '<p>Claim the furnace heart on floor 3. Clear each chamber, then step onto a gate. Visit an armory for optional gear.</p>'+
+    '<p>Claim the heart on floor 5. After each hall, choose a vault for armor, a cursed shrine for a relic, or skip both. Take the gate to advance.</p>'+
+    s.relics.map(i=>'<div class="steel">✧ '+pacts[i].join(' · ')+'</div>').join('')+
     '<p>Move with WASD or click an adjacent tile. Click foes to hit. Cycle with E, strike with Space. Attacks ignore pillars. Move off red tiles before the next turn.</p>'+
-    '<p>F plants or recalls your light. Take gear and salt by walking over loot. Q swaps gear, T spends 3 salt for +2 power, H restores up to 12 HP. X waits. Each costs one turn.</p>'+
+    '<p>F plants, recalls or relights. Recall before a snuffer strikes. Planted light seals vents. Walk over loot. Q or 1–6 swaps gear. T spends 3 salt for +2 power per level, up to level 5. H heals 12. X waits. Each costs one turn.</p>'+
     action('motion','M',opts.reduced?'Still':'Motion')+action('mute','V',opts.muted?'Muted':'Sound')+
     '<input aria-label="Volume" type="range" min="0" max="100" value="'+opts.volume+'"><br>'+action('resume','Esc','Resume',true)
   menu.classList.toggle('ending', Boolean(end))

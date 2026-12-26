@@ -23,8 +23,11 @@ export function lighting(scene){
     const p=flame(s)
     key.position.set(p.x+.18,2.28,p.z+.06)
     key.distance=radius(s)+2.5
-    key.intensity=s.anchor?85:56
-    sky.color.set([0x71c5d5,0x86d5ff,0x948bd1][s.floor])
-    for(const point of accents)point.color.set([0xff8125,0x48fffa,0xff4926][s.floor])
+    key.intensity=s.out?0:s.anchor?85:56
+    sky.color.set([0x71c5d5,0x86d5ff,0x939def,0xf39978,0x948bd1][s.floor])
+    for(const point of accents){
+      point.color.set([0xff961f,0x48fffa,0x638aff,0xff6526,0xff3311][s.floor])
+      point.intensity=s.floor===4?25:15
+    }
   }
 }

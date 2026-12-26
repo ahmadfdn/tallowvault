@@ -81,5 +81,25 @@ header{background:#061316ed;padding:.34vw .7vw .48vw .42vw}
 nav button.primary{background:#763a10}
 .tag.target{outline-color:#ffebc4}
 .tag .bar{height:.32vw}
+.route{grid-template-columns:repeat(4,1fr)}
+.modal,.ending .modal{width:56vw;max-height:91vh;overflow-y:auto}
+.goal,.paths{font:1.06vw/1.42 Arial,sans-serif;color:#ffedcd}
+.paths,.royal,.fault{border-top:1px solid #937142;margin-top:.56vw;padding-top:.46vw}
+.royal{color:#ffc46e;font:bold 1.2vw Georgia}
+.paths b,.charms{color:var(--mint)}
+.charms{font-size:.97vw;margin-top:.42vw;white-space:pre-wrap}
+.fault{color:#ffbba4}
+.rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:.55vw;gap:.13vw}
+.rack button{pointer-events:auto;display:flex;justify-content:center;align-items:center;gap:.04vw;padding:.12vw 0;color:#dbdecd;font-size:.82vw}
+#pack .rack svg{width:1.37vw;height:1.48vw;padding:.04vw;background:transparent;border:none}
+.rack button.chosen{color:#ffd988;background:#452812;outline:1px solid var(--line)}
+#pack h2{white-space:nowrap}
+#objective{background:#061316f7;padding-right:.9vw}
+#objective .goal{max-width:18vw}
+#toast{font-size:1.18vw}
+#map p{font-variant-numeric:tabular-nums}
+.modal .steel{font:1vw/1.2 Arial}
+@media(min-aspect-ratio:2/1){#pack,#options{bottom:13vh;max-height:50vh;overflow:auto;pointer-events:auto}}
 .wound{color:#fff;background:#8a2214;padding:.17vw .42vw;margin-right:.45vw}
 .tag{background:#061416}
+.fallen{position:absolute;transform:translate(-50%,-100%);font:bold 1.4vw Georgia;color:#ffda7d;background:#311511;border-bottom:2px solid #f98344;padding:.16vw .44vw;white-space:nowrap}

@@ -2,11 +2,20 @@ import {distance, inTorchlight} from './torch.js'
 
 export function forecast(state, monster) {
   const weapon = weapons[state.weapon]
-  const power = weapon.base + state.temper * 2
+  const wick = state.anchor && state.relics.includes(0) ? 2 : 0
+  const regicide = monster.type === 'regent' && state.relics.includes(4)
+  const power = (weapon.base + state.temper * 2 + wick) * (regicide ? 2 : 1)
   const lit = inTorchlight(state, monster)
-  const damage = power * (lit ? 1.5 : 0.5)
-  const reach = distance(state.hero, monster) <= weapon.reach
+  const raw = power * (lit ? 1.5 : 0.5)
+  const crowned = monster.type === 'regent' && monster.hp > monster.max / 2
+  const damage = crowned ? Math.min(raw,monster.hp - monster.max / 2) : raw
+  const reach = distance(state.hero, monster) <= reachOf(state)
   return {power, lit, damage, reach, lethal: damage >= monster.hp}
+}
+
+export function reachOf(state) {
+  const base = weapons[state.weapon].reach
+  return base + (base >= 3 && state.relics.includes(2) ? 1 : 0)
 }
 
 export function targetsInArc(state, target) {
@@ -16,12 +25,14 @@ export function targetsInArc(state, target) {
   const additional = state.foes.filter(candidate => {
     if (candidate.id === target.id) return false
     if (state.weapon === 'axe') return forecast(state, candidate).reach
+    if (state.weapon === 'chain') return distance(target,candidate) <= 1.5
+    if (state.weapon === 'lance') return state.anchor && inTorchlight(state,candidate)
     if (state.weapon !== 'pike') return false
     const x = candidate.x - origin.x
     const z = candidate.z - origin.z
     const ahead = dx * x + dz * z > 0
     const aligned = dx * z === dz * x
-    return ahead && aligned && distance(origin, candidate) <= 4
+    return ahead && aligned && distance(origin, candidate) <= reachOf(state) + 1
   })
   return [target, ...additional]
 }
@@ -29,7 +40,10 @@ export function targetsInArc(state, target) {
 export const weapons = {
   pike: {name:'Wick pike',base:6,reach:3,trait:'Pierce in a line'},
   axe: {name:'Mold axe',base:10,reach:1.5,trait:'Cleave adjacent'},
-  bow: {name:'Salt bow',base:4,reach:6,trait:'Push one tile'}
+  bow: {name:'Salt bow',base:4,reach:6,trait:'Push one tile'},
+  chain: {name:'Tide flail',base:8,reach:3,trait:'Splash 1 tile'},
+  maul: {name:'Bell maul',base:12,reach:2,trait:'Break lesser aim'},
+  lance: {name:'Sun fork',base:6,reach:4,trait:'Fan to planted light'}
 }
 
 export function strike(s, foe, free) {
@@ -38,11 +52,13 @@ export function strike(s, foe, free) {
     const {damage, lit} = forecast(s, victim)
     const {x, z, id, hp} = victim
     victim.hp = Math.max(0, hp - damage)
+    if (s.weapon === 'maul' && victim.type !== 'regent') victim.aim = null
     s.events.push({
       kind:'cut', x, z, damage, lit, id,
       dealt: hp - victim.hp, killed: victim.hp === 0
     })
     if (victim.hp > 0) continue
+    if (lit && s.relics.includes(1)) s.hp = Math.min(s.max, s.hp + 3)
     s.kills += 1
     if (victim.type === 'regent') {
       s.heart = true

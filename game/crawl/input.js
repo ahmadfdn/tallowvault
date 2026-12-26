@@ -12,6 +12,7 @@ function keyAction(event, state) {
   if (event.altKey || event.ctrlKey || event.metaKey) return
   if (event.target.tagName === 'INPUT' && arrows.includes(key)) return
   if (event.target.tagName === 'BUTTON' && key === ' ') return
+  if (/^[1-6]$/.test(key)) return 'gear-' + (state.weapons[Number(key)-1] || '')
   const axis = arrows.includes(key) ? arrows.indexOf(key) : ['w','d','s','a'].indexOf(key)
   if (axis !== -1) return shift(state.hero, steps[axis])
   return commands[key]

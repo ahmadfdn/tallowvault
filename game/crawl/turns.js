@@ -1,9 +1,10 @@
 import {plantOrRecall,distance} from '../combat/torch.js'
-import {forecast,strike} from '../combat/strike.js'
+import {forecast,strike,weapons} from '../combat/strike.js'
 import {enemyTurn} from '../combat/monsters.js'
 import {free,same,at} from './rooms.js'
 import {enter} from './expedition.js'
 import {takeLoot,drink,sharpen} from './loot.js'
+import {claim} from './oaths.js'
 
 export function refusal(state, action) {
   if (state.result) return 'Run ended'
@@ -13,8 +14,13 @@ export function refusal(state, action) {
     case 'vial':
       if (!state.vials) return 'Out of vials'
       return state.hp >= state.max ? 'Already at full health' : ''
-    case 'temper': return state.salt < 3 ? 'Forge needs 3 salt' : ''
+    case 'temper': return state.temper >= 5 ? 'Forge at maximum' : state.salt < 3 ? 'Forge needs 3 salt' : ''
     case 'swap': return state.weapons.length < 2 ? 'Find gear in a chest' : ''
+  }
+  if (typeof action === 'string' && action.startsWith('gear-')) {
+    const key = action.slice(5)
+    if (!state.weapons.includes(key)) return 'Weapon not found'
+    return key === state.weapon ? 'Already equipped' : ''
   }
   if (action?.attack !== undefined) {
     const enemy = state.foes.find(f => f.id === action.attack)
@@ -22,7 +28,8 @@ export function refusal(state, action) {
     if (!forecast(state, enemy).reach) return 'Out of reach · move closer'
     return ''
   }
-  if (!action || distance(state.hero, action) !== 1) return 'Move one tile with WASD'
+  if (!action || !Number.isInteger(action.x) || !Number.isInteger(action.z) ||
+      distance(state.hero, action) !== 1) return 'Move one tile with WASD'
   if (!free(state, action)) return 'Blocked tile'
   const locked = state.foes.length && state.doors.some(d => same(d, action))
   return locked ? 'Defeat the monsters to open gates' : ''
@@ -38,6 +45,10 @@ function crossThreshold(state, door) {
 }
 
 function resolveAction(state, action) {
+  if (typeof action === 'string' && action.startsWith('gear-')) {
+    state.weapon = action.slice(5)
+    return 'Equipped ' + weapons[state.weapon].name
+  }
   switch (action) {
     case 'plant': return plantOrRecall(state)
     case 'vial': return drink(state)
@@ -66,7 +77,9 @@ export function turn(state, action) {
     crossThreshold(state, door)
     return true
   }
+  const fighting = state.foes.length > 0
   state.note = resolveAction(state, action)
+  if (fighting && !state.foes.length) state.note = claim(state) || state.note
   if (!state.foes.length && state.heart) {
     state.result = 'won'
     state.cause = 'Tithe King and guards slain · Heart recovered'

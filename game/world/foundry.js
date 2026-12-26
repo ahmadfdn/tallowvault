@@ -1,4 +1,5 @@
 import {sculpt,rng} from './sculpt.js'
+import {landmark,paving} from './landmarks.js'
 
 function cluster(k,x,y,z,random,count=5){
   for(let i=0;i<count;i++){
@@ -21,12 +22,14 @@ export function chamber(s){
   const k=sculpt(),{box,rod,gem}=k
   const tile=[0x708585,0x879899,0x788889,0x62797a,0x6a807f]
   const trim=0xba8849,iron=0x223837,dark=0x102122
-  const vein=['!#6eb3a2','!#8cf7ec','!#ff7447'][s.floor]
+  const vein=['!#6eb3a2','!#8cf7ec','!#89aeff','!#ff9723','!#ff7447'][s.floor]
   box(4,-.61,4,9.15,1,9.15,0x192727)
   for(let x=0;x<9;x++)for(let z=0;z<9;z++){
-    const c=tile[Math.floor(random()*tile.length)]
+    const pick=Math.floor(random()*tile.length)
+    const c=s.floor<2?tile[pick]:[0x474d74,0x775648,0x51434c][s.floor-2]
     box(x,-.13,z,.976,.206,.976,0x3b5150)
     box(x,-.057,z,.941,.11,.94,c,0,(random()-.5)*.023)
+    paving(k,s.floor,x,z)
     for(let j=0;j<5;j++){
       const a=x+random()*.83-.415,b=z+random()*.8-.4
       box(a,.001,b,.02+random()*.11,.004,.018,j%2?0x516662:0x8c9991,0,random()*3)
@@ -74,6 +77,7 @@ export function chamber(s){
         }
       }
       const x=along?i:front?9:-1,z=along?front?9:-1:i
+      if(!front)landmark(k,s,side,i,x,z,height+.11)
       if((i+side)%3===0||pillar){
         if(s.floor===1)salts(k,x,height+.1,z,random,0x50b3af)
         else cluster(k,x,height+.1,z,random,pillar?8:3)
@@ -100,6 +104,19 @@ export function chamber(s){
     rod(x,.09,z,.46,.51,.2,iron,8)
     rod(x,.23,z,.42,.43,.07,trim,8)
     if(s.floor===1)salts(k,x,.3,z,random,0x48bfbb)
+    else if(s.floor===2){
+      for(let j=0;j<5;j++)box(x,.31+j*.115,z,.62,.1,.45,j%2?0x77573f:0x433178,0,j*.24)
+      gem(x,1,z,.19,.47,.2,'!#85beff')
+    }
+    else if(s.floor===3){
+      rod(x,.71,z,.2,.45,.74,0xb77336,10)
+      rod(x,.43,z,.45,.47,.08,'!#ff982e',10)
+      rod(x,1.11,z,.1,.14,.15,trim)
+    }
+    else if(s.floor===4){
+      gem(x,.72,z,.66,1.36,.62,0xab2120)
+      gem(x,.8,z+.2,.23,.95,.24,'!#ff8035')
+    }
     else{
       rod(x,.55,z,.38,.42,.64,0x496564,8)
       rod(x,.86,z,.44,.44,.095,iron,8)

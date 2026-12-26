@@ -55,7 +55,7 @@ export function stage(canvas) {
     draw(performance.now())
   }
   function advance(next, options) {
-    const key = next.seed + '/' + next.room
+    const key = next.seed + '/' + next.room + '/' + (next.oaths[next.floor] || 'open')
     const crossing = key !== roomKey || !next.turn
     if (key !== roomKey) {
       disposeTree(env)

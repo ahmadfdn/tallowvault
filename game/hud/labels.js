@@ -44,14 +44,18 @@ export function labels(s,view,target){
   for (const enemy of s.foes) {
     const {lit, reach, damage} = forecast(s, enemy)
     const badge = lit ? '✦ LIT +50%' : '⬟ SHADOW'
-    const threat = enemy.aim ? '! ' : ''
+    const threat = enemy.snuff ? 'SNUFF! ' : enemy.aim ? '! ' : ''
     const impact = s.events.find(event => event.kind === 'cut' && event.id === enemy.id)
     const amount = reach ? ' · ' + damage : ''
     const loss = impact ? '<b class="wound">−' + impact.dealt + '</b>' : ''
     const bar = '<div class="bar"><i style="width:' + (100 * enemy.hp / enemy.max) + '%"></i></div>'
-    const elevation = enemy.type === 'regent' ? 2.98 : enemy.type === 'brute' ? 2.22 : 1.85
+    const elevation = enemy.type === 'regent' ? 4.1 : ['brute','sentinel'].includes(enemy.type) ? 2.22 : 1.85
     const style = 'tag' + (lit ? ' lit' : '') + (target === enemy.id ? ' target' : '')
-    place(enemy, elevation, style, loss + threat + badge + amount + bar, impact ? 188 : 134, 'data-id="' + enemy.id + '"')
+    place(enemy, elevation, style, loss + threat + badge + amount + bar, (impact ? 188 : 140)+(enemy.snuff?64:0), 'data-id="' + enemy.id + '"')
+  }
+  for (const event of s.events) {
+    if(event.kind!=='cut'||!event.killed)continue
+    place(event,1.2,'fallen','−'+event.dealt+' ✦',84)
   }
   for (const door of s.doors) {
     const open = s.foes.length === 0
