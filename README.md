@@ -31,6 +31,8 @@ Each action except targeting and menus spends one turn. Enemies strike the red t
 
 ## Plan a descent
 
+Follow the white dot inside the brightest room on the floor map. Lit corridors trace your route. A gold chest marks a vault, a turquoise diamond marks a shrine and red steps lead onward. A cross marks a sealed branch. Small gold diamonds mark rooms where you left gear or vials. Look for an orange flame after breaking the forge seal and a crown at the end of the fifth floor. Your Tallow mold sits beside the weapons you have collected.
+
 Five floors hold 20 chambers and a secret forge. Each hall unlocks a gate and a choice of two side rooms. A vault gives guard and salt for beating an elite. A shrine trades four maximum HP for a relic that lasts through the run. Entering either seals the other. You can skip both, so a single run visits 10–16 rooms.
 
 Cast once per fight while carrying the torch. The double traps incoming blows and vent heat up to 12. Shatter for twice that heat per lit target or melt to recover the heat as HP. A snuffer can destroy the double before you spend it.

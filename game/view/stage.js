@@ -21,7 +21,7 @@ export function stage(canvas) {
   const env = new T.Group()
   const gates = new T.Group()
   scene.add(env, gates)
-  scene.fog = new T.FogExp2(0x06252a, .014)
+  scene.fog = new T.Fog(0x111934,20,37)
   const light = lighting(scene)
   const cast = procession(scene)
   const vfx = effects(scene)
@@ -45,7 +45,7 @@ export function stage(canvas) {
     vfx.animate(state, cast.brand, clock, age, strike)
     contact.draw(cast.keeperModel(), age)
     wax.draw(state,clock,age)
-    air(state,clock)
+    air(state,clock,cast.brand)
     // Refresh once more at foot contact so shadows do not stay on the origin tile.
     renderer.shadowMap.needsUpdate = dirtyShadow || (previousAge < .21 && age >= .21)
     dirtyShadow = false

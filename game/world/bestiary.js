@@ -2,8 +2,8 @@ import {sculpt} from './sculpt.js'
 export function effigy(type,lit,cracked){
   const {box,rod,gem,build}=sculpt()
   const boss=type==='regent',seer=type==='archer',heavy=type==='brute'||type==='sentinel'||boss
-  const bone=lit?0xffcc85:0xabcfc2
-  const shell=lit?0x914226:0x175765
+  const bone=lit?0xffcf88:0x89b8c6
+  const shell=lit?0xb74715:0x17416d
   const rune=lit?'!#ff9814':'!#7efff4'
   const pitch=0x10212a
   const size=boss?1.68:heavy?1.19:1
@@ -17,6 +17,7 @@ export function effigy(type,lit,cracked){
   gem(0,.825,.25,.115,.27,.13,rune)
   for(const i of [-1,1]){
     const shoulder=heavy?.54:.36
+    if(lit)gem(i*.37,.96,.13,shoulder*.67,.074,.32,'!#ffc04c',-i*.28)
     gem(i*.355,.844,0,shoulder,.37,shoulder,shell)
     rod(i*.396,.63,.055,.094,.08,.44,pitch,7,i*.25)
     gem(i*.45,.443,.16,.245,.29,.24,bone)
@@ -35,7 +36,7 @@ export function effigy(type,lit,cracked){
   for(let i=-1;i<2;i++)box(i*.084,.941,.386,.034,.129,.024,pitch)
   for(const i of [-1,1]){
     gem(i*.126,1.145,.325,.235,.216,.109,pitch,i*.23)
-    box(i*.129,1.14,.391,.095,.045,.03,'!#ff4729',i*.22)
+    box(i*.129,1.14,.391,.105,.056,.03,lit?'!#ff5b1f':'!#62f8ff',i*.22)
     if(!seer){
       rod(i*.32,1.36,.02,.074,.119,.41,shell,6,-i*1.03)
       rod(i*.477,1.554,.02,.002,.082,.372,bone,6,-i*.12)

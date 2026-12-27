@@ -28,7 +28,7 @@ export function moldPanel(s, casting) {
       cost(burstRisk)+
       '<button class="pick" data-action="plant"><kbd>F</kbd>Melt <b>+'+heal+' HP</b></button>'+
       cost(meltRisk)+
-      '<p>'+detail+'</p></div>'
+      (s.brand?'<p>'+detail+'</p>':'')+'</div>'
   }
   if (!s.foes.length) return ''
   if (s.moldSpent) return '<p>Mold spent · next room</p>'

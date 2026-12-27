@@ -52,12 +52,14 @@ export function weaponContact(scene, camera) {
     // The fork throws three blades of light through a single contact point.
     // A secondary enemy receives only one branch from the central tine.
     hand.set(-.49,1.68,.23).applyMatrix4(target.matrixWorld)
-    strokes.sweep(hand, contact, offset.set(0,.025,0), width*.34, growth)
+    strokes.sweep(hand, contact, offset.set(0,.025,0), width*.43, growth)
     if (!primary) return
     for (const side of [-1,1]) {
       hand.set(-.49 + side*.205,1.59,.23).applyMatrix4(target.matrixWorld)
-      offset.set(0, side*.62, 0).applyQuaternion(facing)
-      strokes.sweep(hand, contact, offset, width*.23, growth)
+      offset.set(0, side*.88, .46).applyQuaternion(facing)
+      strokes.sweep(hand, contact, offset, width*.32, growth)
+      offset.multiplyScalar(1.19)
+      strokes.sweep(hand,contact,offset,width*.075,growth)
     }
   }
 
@@ -65,13 +67,13 @@ export function weaponContact(scene, camera) {
     hand.set(-.98,1.04,.25).applyMatrix4(model.matrixWorld)
     // The heavy head travels in an arc. The gold wake splits outwards at
     // the primary impact, then touches each neighbor that took splash damage.
-    offset.set(.28,.79,.6).applyQuaternion(facing)
-    strokes.sweep(hand,center,offset,width*.32,growth)
-    const reach = .86 + outward * .78
+    offset.set(-.19,.45,.85).applyQuaternion(facing)
+    strokes.sweep(hand,center,offset,width*.28,growth)
+    const reach = 1.12 + outward * .84
     left.set(-reach,.34,0).applyQuaternion(facing).add(center)
     right.set(reach,.34,0).applyQuaternion(facing).add(center)
-    offset.set(0,-.89,.73).applyQuaternion(facing)
-    strokes.sweep(left,right,offset,width*.43,growth)
+    offset.set(0,-.96,1.12).applyQuaternion(facing)
+    strokes.sweep(left,right,offset,width*.48,growth)
     if (outward > 0) {
       left.y -= .21
       right.y -= .21
@@ -96,19 +98,19 @@ export function weaponContact(scene, camera) {
     for (const hit of hits) {
       const primary = hit === hits[0]
       const royal = hit.id === king
-      contact.set(hit.x,royal ? .92 : primary && weapon==='chain' ? .61 : .81,hit.z)
+      contact.set(hit.x,royal ? .69 : primary && weapon==='chain' ? .61 : .81,hit.z)
       if (weapon === 'lance') {
         lanceRays(model,growth,width,primary)
       } else if (!primary) {
-        offset.set(-.16,.7,.9).applyQuaternion(facing)
+        offset.set(.45,-.25,.99).applyQuaternion(facing)
         strokes.sweep(center,contact,offset,width*.31,Math.min(1,outward*2.4))
       }
       if (age > .13) {
         // Keep the sparks just in front of the armor at the same tile.
         offset.set(0,0,royal ? 1.05 : .78).applyQuaternion(facing)
         contact.add(offset)
-        const shard = royal ? .26 : primary ? .31 : .23
-        flare(contact, .24+.46*outward, width*shard)
+        const shard = royal ? .32 : primary ? .22 : .23
+        flare(contact, royal?.29+.15*outward:.24+.46*outward, width*shard)
       }
     }
     sparks.instanceMatrix.needsUpdate = true

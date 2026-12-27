@@ -50,4 +50,8 @@ const dossier = buildDossier(destination, {
   text_max_bytes: 160 * 1024
 })
 if (dossier.length > 1572864) throw Error('Dossier exceeds competition budget')
+const outline = JSON.parse(new TextDecoder().decode(dossier)).text
+if (Buffer.byteLength(outline) > 160000 || /left out|lines not shown|\[Cut at/.test(outline)) {
+  throw Error('Full game sources must fit the V5 text budget')
+}
 writeFileSync(join(destination, 'dossier.json'), dossier)

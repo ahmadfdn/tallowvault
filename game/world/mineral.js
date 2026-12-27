@@ -45,20 +45,21 @@ function minerals(paved) {
       const stain = vein(x,y,32)
       const strata = vein(x+stain*37,y+stain*26,64)
       const split = Math.abs(strata+.06*vein(x,y,8)+grit*.015-.51)
-      const fissure = Math.max(0,1-53*split)
+      const fissure = Math.max(0,1-36*split)
       const salt = Math.max(0,stain+grit*.32-.87)
       const ux = Math.abs(x%span-span/2), uy = Math.abs(y%span-span/2)
       const edge = Math.max(ux,uy)+grit*3+fleck
       const bevel = paved ? Math.max(0,Math.min(1,(edge-56)/7)) : 0
       const rim = paved && Math.abs(edge-55)<.9 ? .8 : 0
       const corner = paved && Math.abs(ux+uy-94)<1.3 && edge<54 ? 1 : 0
-      const patina = (strata-.5)*57+(grit-.5)*49+(fleck-.5)*71
-      const color = 220+patina+salt*78-fissure*98-bevel*90+rim*42
+      const moss = paved ? Math.max(0,grit*.32+stain+.18*bevel-.86)*200 : 0
+      const patina = (strata-.5)*91+(grit-.5)*68+(fleck-.5)*91
+      const color = 207+patina+salt*78-fissure*143-bevel*112+rim*62
       const height = 134+patina*.68+salt*63-fissure*72-bevel*98+rim*38
       const rough = 204+grit*46-stain*100+fissure*64+bevel*50
-      albedo.data[i] = color+corner*49
-      albedo.data[i+1] = color+salt*35+corner*13
-      albedo.data[i+2] = color+salt*22-corner*65
+      albedo.data[i] = color+corner*49-moss
+      albedo.data[i+1] = color+salt*35+corner*13+moss*.42
+      albedo.data[i+2] = color+salt*22-corner*65-moss*.5
       for (let c=0;c<3;c++) {
         relief.data[i+c] = height-corner*45
         polish.data[i+c] = rough-corner*59

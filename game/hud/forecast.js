@@ -24,22 +24,17 @@ export function forecastPanel(state, id, casting) {
   const hit = attackPreview(state, target)
   const mode = state.out ? 'Flame out' : state.anchor ? 'Planted · 4 tiles' : 'Carry · 2 tiles'
   const change = state.out ? 'Relight' : state.anchor ? 'Recall' : 'Plant'
-  const radius = state.anchor || state.out ? 2 : 4
   const light = torchPreview(state)
   let content = ''
   if (!state.wax) {
-    content = '<small>Torchlight</small><h2>' + mode + '</h2>'
-    content += '<p>' + change + ' · ' + radius + ' tiles · 1 turn</p>'
-    if (state.foes.length) content += '<p class="gold">'+ light.before+' lit → '+light.after+' lit'+(light.cost?' · Risk '+light.cost:'')+'</p>'
+    content = '<small>Torch · '+ mode + '</small>'
+    if (state.foes.length) content += '<p class="gold">'+ change+' · '+light.before+' → '+light.after+' lit'+(light.cost?' · Risk '+light.cost:'')+'</p>'
   }
   content += moldPanel(state, casting)
-  content += '<div class="line"></div>'
-  content += '<div class="row gold">✦ LIT <b>+50% DMG</b></div>'
-  content += '<div class="row steel">⬟ SHADOW ARMOR <b>½</b></div>'
+  if(!state.wax) content += '<p class="steel">LIT +50% · Shadow armor ½</p>'
   if (!hit) return content + (state.result ? '' : '<p>Walk over loot to collect.</p>')
-  content += '<div class="line"></div>'
-  content += '<p>' + hit.name + ' · ' + hit.hp + ' HP</p>'
-  content += '<p class="gold">' + damageLine(hit) + '</p>'
+  if(!state.wax || hit.reach)content += '<p>' + hit.name + ' · ' + hit.hp + ' HP</p>'
+  if(!state.wax || hit.reach)content += '<p class="gold">' + damageLine(hit) + '</p>'
   if (target.snuff) content += '<p>Spend or recall before snuff</p>'
   return content
 }

@@ -37,7 +37,7 @@ export function paint(s,opts,view){
   if(menu.hidden){menu.innerHTML='';return}
   const end=s.result
   const body=end ? finish(s) : routeMap(s) +
-    '<p>Claim the heart on floor 5. After each hall, choose a vault for armor, a cursed shrine for a relic, or skip both. Take the gate to advance.</p>'+
+    '<p>Claim the heart on floor 5. After each hall, choose a vault for armor, a cursed shrine for a relic, or skip both. Take the gate to advance. On the map, follow the white dot. Gold diamonds mark leftover gear or vials. A cross means a sealed branch.</p>'+
     s.relics.map(i=>'<div class="steel">✧ '+pacts[i].join(' · ')+'</div>').join('')+
     '<p>Move with WASD or click an adjacent tile. Click foes to hit. Cycle with E, strike with Space. Attacks ignore pillars. Move off red tiles before the next turn.</p>'+
     '<p>Once per room, carry light onto a red attack. Press C and a direction to leap two tiles. Your wax double catches those attacks, plus heat from the vent beneath it (12 max). C shatters it for twice its heat against each lit foe. F melts it for health. Both return your torch. Snuffers can destroy it.</p>'+

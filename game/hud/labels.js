@@ -90,7 +90,7 @@ export function labels(s,view,target,casting){
   for (const door of s.doors) {
     const open = s.foes.length === 0
     const marker = open ? '↗ ' : '× '
-    place(door, .32, open ? 'door open' : 'door', marker + door.label, 104)
+    place(door, door.x===8 ? .08 : .32, open ? 'door open' : 'door', marker + door.label, 104)
   }
   return markup.join('')
 }

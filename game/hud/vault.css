@@ -111,12 +111,6 @@ nav button.primary{background:#763a10}
   color:#f8e5b4;
   box-shadow:inset 0 0 .5vw #010b0db3;
 }
-.rack button:disabled{
-  opacity:1;
-  background:#091b1d;
-  border-color:#586e6b;
-  color:#99b3ae;
-}
 .rack button[aria-pressed=true]{
   color:#ffe49b;
   background:#50320f;
@@ -134,7 +128,6 @@ nav button.primary{background:#763a10}
 .rack span{position:absolute;left:.08vw;top:.03vw;font:bold .78vw/1 Arial}
 #pack .rack svg{width:1.62vw;height:1.62vw;padding:0;background:transparent;border:0}
 #pack .rack button:enabled svg{transform:translate(.12vw,.11vw)}
-#pack .rack button:disabled svg{width:1.28vw;height:1.28vw}
 #pack h2{white-space:nowrap}
 #objective{background:#061316f7;padding-right:.9vw}
 #objective .goal{max-width:18vw}
@@ -185,10 +178,10 @@ h1{font-size:1.73vw;letter-spacing:.12em}
 #objective{top:11.4vh;left:1.55vw;padding:.38vw .6vw}
 #objective h2,#options h2{font-size:1.47vw}
 #map{padding:.52vw;top:2.4vh;right:1.55vw}
-#map svg{width:7.7vw;height:7.7vw;margin:.32vw auto}
+#map svg{width:11.2vw;height:auto;margin:.22vw auto;background:radial-gradient(#18273b,#080d19)}
 #pack,#options,#options.charged,#options:has(.ready){
-  width:16vw;
-  padding:.62vw .72vw;
+  width:15.55vw;
+  padding:.49vw .56vw;
   bottom:10vh;
 }
 #options{right:1.55vw}
@@ -199,8 +192,17 @@ h1{font-size:1.73vw;letter-spacing:.12em}
 #options p,#pack p{font-size:1vw;line-height:1.29}
 #options p{margin:.13vw 0}
 .line{margin:.37vw 0}
-.rack{margin-top:.41vw}
-.rack button{height:2.26vw}
+.rack{display:flex;gap:.17vw;margin:.24vw 0}
+.rack button,.rack .ward{height:1.9vw;width:1.9vw}
+#pack .rack button svg{width:1.38vw;height:1.38vw}
+.rack .ward{display:flex;align-items:center;gap:.24vw;position:static;flex:1;color:#85e9dc;background:#142f32;border:1px solid #3e9389;font-size:.86vw;justify-content:center}
+.rack .ward{pointer-events:auto}
+#pack h2.row{font:1.25vw Georgia;color:#ffe6a3}
+#pack h2 span{font:bold .91vw Arial;color:#b5cbc9}
+.stores span{display:flex;align-items:center;gap:.15vw}
+#pack .stores svg{color:#9ff7fe;border:0;background:none;width:1.33vw;height:1.33vw;padding:0}
+#pack .stores span:last-child svg{color:#ff7982}
+#options small{letter-spacing:.08em}
 .mold .pick{
   width:100%;
   padding:.29vw;

@@ -71,6 +71,19 @@ export function landmark(k,s,side,u,x,z,y){
 
 export function paving(k,floor,x,z){
   const {box,rod}=k
+  if(floor===4 && (x===0||z===0||x===8||z===8)){
+    for(const side of [-1,1]){
+      const horizontal=z===0||z===8
+      box(x+(horizontal?0:side*.32),.012,z+(horizontal?side*.32:0),
+        horizontal?.76:.054,.016,horizontal?.054:.76,'!#ff551b')
+    }
+  }
+  if(floor===0 && (x+z*3)%5===1){
+    for(let j=0;j<5;j++){
+      const d=.059+.04*Math.sin(x+z+j)
+      rod(x+.27*Math.sin(j),.006,z+.28*Math.cos(j*.52),d,d+.02,.012,0xd8b781,7)
+    }
+  }
   if(floor===1 && (x===2||x===6)){
     for(const n of [-1,1])box(x+n*.27,.013,z,.045,.02,1,0xb6a885)
     box(x,.007,z,.82,.014,.11,0x533d31)

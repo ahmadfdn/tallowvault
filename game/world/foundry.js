@@ -1,6 +1,7 @@
 import {sculpt,rng} from './sculpt.js'
 import {landmark,paving} from './landmarks.js'
 import {forge,crossing,anvils} from '../crawl/hidden-forge.js'
+import {undercroft} from './undercroft.js'
 
 function cluster(k,x,y,z,random,count=5){
   for(let i=0;i<count;i++){
@@ -22,7 +23,7 @@ export function chamber(s){
   if(s.room===forge)return suspendedForge(s)
   const random=rng(s.room*269+s.seed)
   const k=sculpt(true),{box,rod,gem}=k
-  const tile=[0x708585,0x879899,0x788889,0x62797a,0x6a807f]
+  const tile=[0x626482,0x838699,0x667789,0x54647a,0x60667f]
   const trim=0xba8849,iron=0x223837,dark=0x102122
   const vein=['!#6eb3a2','!#8cf7ec','!#89aeff','!#ff9723','!#ff7447'][s.floor]
   box(4,-.61,4,9.15,1,9.15,0x192727)
@@ -66,7 +67,15 @@ export function chamber(s){
       const height=front?.24:pillar?2.18:1.39
       block(i,-.65,0,.995,1.16,.97,dark)
       if(gate) {
-        for(let j=0;j<4;j++)block(i,-.03+j*.06,j*.28,.99,.12,.29,0x718079)
+        for(let j=0;j<19;j++){
+          const y=front?-.025-j*.105:-.025+j*.064
+          block(i,y,j*.28,1.19,.18,.29,0x827070)
+          block(i,y+.089,j*.28,1.14,.015,.045,j<8?'!#e29643':0xb87242)
+          if(j%4===0)for(const sign of [-1,1]){
+            block(i+.67*sign,y+.2,j*.28,.19,.69,.22,iron)
+            block(i+.67*sign,y+.57,j*.28,.17,.12,.16,'!#ffb649')
+          }
+        }
         continue
       }
       const count=front?1:pillar?6:4
@@ -102,10 +111,10 @@ export function chamber(s){
         block(u,1,0,.4,2.24,.92,dark)
         block(u,1,-.49,.21,2.15,.06,trim)
       }
-      block(4,2.22,0,2.11,.29,1.08,iron)
-      block(4,2.37,0,2.3,.09,1.12,trim)
-      block(4,2.25,-.56,.42,.44,.12,trim)
-      block(4,2.25,-.64,.21,.22,.06,vein)
+      for(const u of [3.26,4.74]){
+        block(u,2.14,0,.59,.16,1,trim)
+        block(u,2.39,0,.24,.42,.24,vein)
+      }
     }
   }
   for(const {x,z} of s.rocks){
@@ -137,12 +146,7 @@ export function chamber(s){
       }
     }
   }
-  // Old chain lifts disappearing into the mine.
-  for(let i=0;i<28;i++){
-    const a=random()*16-4,b=i%2?10+random()*3:-2-random()*3
-    rod(a,-3,b,.39,.83,4+random()*3,iron,7)
-    gem(a,-.6,b,.42,1.5,.48,0x416663)
-  }
+  undercroft(k,s)
   return k.build()
 }
 
