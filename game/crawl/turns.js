@@ -1,4 +1,6 @@
 import {plantOrRecall,distance} from '../combat/torch.js'
+import {castError, castDouble, releaseWax, waxChoices} from '../combat/wax-double.js'
+import {canBreakSeal, station, bindWeapon, forge} from './hidden-forge.js'
 import {forecast,strike,weapons} from '../combat/strike.js'
 import {enemyTurn} from '../combat/monsters.js'
 import {free,same,at} from './rooms.js'
@@ -8,7 +10,12 @@ import {claim} from './oaths.js'
 
 export function refusal(state, action) {
   if (state.result) return 'Run ended'
+  if (action?.cast) return castError(state, action.cast)
   switch (action) {
+    case 'shatter':
+      if (!state.wax) return 'No wax double'
+      return waxChoices(state).hits.length || canBreakSeal(state) ? '' : 'Draw a foe into the light first'
+    case 'bind': return station(state) ? '' : 'Stand on an unused anvil'
     case 'plant':
     case 'wait': return ''
     case 'vial':
@@ -30,17 +37,20 @@ export function refusal(state, action) {
   }
   if (!action || !Number.isInteger(action.x) || !Number.isInteger(action.z) ||
       distance(state.hero, action) !== 1) return 'Move one tile with WASD'
+  if (state.wax && same(state.anchor, action)) return 'Solid wax · F melt or C shatter'
   if (!free(state, action)) return 'Blocked tile'
   const locked = state.foes.length && state.doors.some(d => same(d, action))
   return locked ? 'Defeat the monsters to open gates' : ''
 }
 
 function crossThreshold(state, door) {
-  const arrival = door.x === 0 ? at(7,4) : door.x === 8 ? at(1,4)
+  const arrival = door.to === forge || state.room === forge ? at(4,7)
+    : door.x === 0 ? at(7,4) : door.x === 8 ? at(1,4)
     : door.z === 8 ? at(4,1) : at(4,7)
   enter(state, door.to, arrival)
   const prize = takeLoot(state)
   if (prize) state.note = 'Arrival · ' + prize
+  else if (state.room === forge) state.note = 'Cross the span · choose one anvil'
   else if (!state.foes.length) state.note = 'Room cleared · choose a gate'
 }
 
@@ -50,7 +60,9 @@ function resolveAction(state, action) {
     return 'Equipped ' + weapons[state.weapon].name
   }
   switch (action) {
-    case 'plant': return plantOrRecall(state)
+    case 'shatter': return releaseWax(state, true)
+    case 'bind': return bindWeapon(state)
+    case 'plant': return state.wax ? releaseWax(state, false) : plantOrRecall(state)
     case 'vial': return drink(state)
     case 'temper': return sharpen(state)
     case 'wait': return 'Held position'
@@ -59,6 +71,11 @@ function resolveAction(state, action) {
       state.weapon = state.weapons[(index + 1) % state.weapons.length]
       return 'Equipped ' + state.weapon
     }
+  }
+  if (action.cast) {
+    const note = castDouble(state, action.cast)
+    const loot = takeLoot(state)
+    return loot ? note + ' · ' + loot : note
   }
   if (action.attack !== undefined) {
     const enemy = state.foes.find(f => f.id === action.attack)

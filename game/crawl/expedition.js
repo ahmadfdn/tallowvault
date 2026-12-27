@@ -1,6 +1,7 @@
 import {spawn} from '../combat/monsters.js'
 import {fault} from '../combat/hazards.js'
 import {at,same,terrain,exits,chambers} from './rooms.js'
+import {bridgeRoom, forge, crossing, seal} from './hidden-forge.js'
 
 const packs=[
   [['husk',3,5],['brute',6,2],['husk',6,7]],
@@ -41,13 +42,17 @@ function populate(s,i){
 }
 export function enter(s,i,start){
   if(s.room>=0)s.visited[s.room]={foes:s.foes,drops:s.drops,rocks:s.rocks}
-  const chamber=s.visited[i]??populate(s,i)
+  const chamber=s.visited[i]??(i===forge?bridgeRoom():populate(s,i))
   s.room=i
-  s.floor=Math.floor(i/4)
+  s.floor=i===forge?1:Math.floor(i/4)
   if(i%4===1)s.oaths[s.floor]='vault'
   if(i%4===3)s.oaths[s.floor]='shrine'
-  Object.assign(s,chamber,{hero:start,anchor:null,doors:exits(i,s.oaths[s.floor])})
+  const doors=i===forge?[{...seal,to:crossing,label:'Return'}]:exits(i,s.oaths[s.floor])
+  if(i===crossing && s.bridge)doors.push({...seal,to:forge,label:'Forge'})
+  Object.assign(s,chamber,{hero:start,anchor:null,doors})
   s.out=false
+  delete s.wax
+  delete s.moldSpent
   s.trap=fault(s)
   s.visited[i]=chamber
   s.visited[i].foes=s.foes

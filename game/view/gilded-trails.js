@@ -7,7 +7,7 @@ const sections = 24
 const stride = (sections + 1) * 2
 const capacity = 24
 
-export function gildedTrails(scene, camera) {
+export function gildedTrails(scene, camera, verdigris = false) {
   const positions = new T.BufferAttribute(new Float32Array(capacity * stride * 3), 3)
   positions.setUsage(T.DynamicDrawUsage)
   const uv = new T.BufferAttribute(new Float32Array(capacity * stride * 2), 2)
@@ -26,7 +26,7 @@ export function gildedTrails(scene, camera) {
   surface.setIndex(triangles)
   const strength = { value:0 }
   const metal = new T.ShaderMaterial({
-    uniforms: { strength },
+    uniforms: { strength, verdigris:{value:verdigris} },
     transparent:true,
     depthTest:true,
     depthWrite:false,
@@ -41,12 +41,14 @@ export function gildedTrails(scene, camera) {
     fragmentShader: `
       varying vec2 seam;
       uniform float strength;
+      uniform bool verdigris;
       void main() {
         float radial = abs(seam.y * 2.0 - 1.0);
         float ember = 1.0 - smoothstep(0.16, 0.94, radial);
         float wire = 1.0 - smoothstep(0.21, 0.46, radial);
         float heart = 1.0 - smoothstep(0.09, 0.21, radial);
         vec3 tint = mix(vec3(0.84,0.13,0.006), vec3(1.0,0.57,0.02), wire);
+        if (verdigris) tint = mix(vec3(.003,.32,.25),vec3(.04,.98,.76),wire);
         tint = mix(tint,vec3(1.0,1.0,0.72),heart);
         float opacity = max(wire, 0.58 * ember) * strength;
         gl_FragColor = vec4(tint, opacity);

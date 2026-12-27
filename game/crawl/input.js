@@ -1,8 +1,8 @@
 import { steps, shift, same, inside } from './rooms.js'
 
 const commands = {
-  f:'plant', e:'next', ' ':'attack', q:'swap',
-  h:'vial', t:'temper', x:'wait', escape:'pause',
+  f:'plant', c:'cast', e:'next', ' ':'attack', q:'swap',
+  h:'vial', t:'temper', b:'bind', x:'wait', escape:'pause',
   r:'restart', n:'new', v:'mute', m:'motion'
 }
 const arrows = ['arrowup','arrowright','arrowdown','arrowleft']
@@ -51,6 +51,7 @@ export function controls(read, view, options, act, preview) {
   addEventListener('keyup', event => held.delete(event.code))
   addEventListener('blur', () => {
     held.clear()
+    if (playing() && options.casting) act('cast')
     if (playing()) act('pause')
   })
   addEventListener('click', event => {
@@ -59,7 +60,7 @@ export function controls(read, view, options, act, preview) {
       if (event.detail > 0) button.blur()
       act(button.dataset.action)
     } else if (playing()) {
-      const command = pick(event, read(), view)
+      const command = options.casting ? view.tile(event.clientX,event.clientY) : pick(event, read(), view)
       act(command)
     }
   })

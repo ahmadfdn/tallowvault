@@ -33,7 +33,7 @@ export function procession(scene) {
 
   function assemble(state, crossing) {
     carried.visible = !state.anchor
-    planted.visible = Boolean(state.anchor)
+    planted.visible = Boolean(state.anchor && !state.wax)
     if (state.anchor !== lastAnchor) {
       lastAnchor = state.anchor
       if (lastAnchor) {
@@ -81,7 +81,8 @@ export function procession(scene) {
       const point = model.position
       point.x = from.x + (to.x - from.x) * easing
       point.z = from.z + (to.z - from.z) * easing
-      point.y = moving ? kick * .14 : 0
+      const leap = key === 'hero' && moving && state.events[0]?.kind === 'cast'
+      point.y = moving ? kick * (leap ? .62 : .14) : 0
       model.rotation.y = yaw
       model.rotation.z = hit?.id === key ? kick * .38 : 0
       model.rotation.x = primed ? -.1 + Math.sin(time * 5) * .06 : 0
@@ -96,8 +97,8 @@ export function procession(scene) {
     }
     const p = state.anchor ? flame(state) : actors.get('hero').model.position
     brand.visible = !state.out
-    const brandX = state.anchor ? .47 * plantedSide : .47
-    const brandZ = state.anchor ? -.46 * plantedSide : -.06
+    const brandX = state.wax ? 0 : state.anchor ? .47 * plantedSide : .47
+    const brandZ = state.wax ? 0 : state.anchor ? -.46 * plantedSide : -.06
     brand.position.set(p.x + brandX, 0, p.z + brandZ)
     contact.count = count
     contact.instanceMatrix.needsUpdate = true

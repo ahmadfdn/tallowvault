@@ -1,4 +1,5 @@
 import { turn, refusal } from './turns.js'
+import { castError, landings } from '../combat/wax-double.js'
 import { begin } from './expedition.js'
 import { forecast } from '../combat/strike.js'
 import { controls } from './input.js'
@@ -12,7 +13,7 @@ const media = matchMedia('(prefers-reduced-motion: reduce)')
 const view = stage(document.querySelector('#crypt'))
 const options = {
   paused:false, muted:false, volume:50, reduced:media.matches,
-  target:null, message:''
+  target:null, message:'', casting:false
 }
 let state = begin(initialSeed)
 
@@ -22,14 +23,14 @@ function closestTarget() {
 }
 
 function refreshHud() {
-  view.retarget(options.target)
+  view.retarget(options.target, options.casting)
   const focused = document.activeElement?.dataset.action
   paint(state, options, view)
   if (focused) document.querySelector('[data-action="' + focused + '"]')?.focus()
 }
 
 function inspectEnemy(id) {
-  if (options.target === id || state.result || options.paused) return
+  if (options.target === id || state.result || options.paused || options.casting) return
   options.target = id
   options.message = ''
   refreshHud()
@@ -38,12 +39,23 @@ function inspectEnemy(id) {
 function restart(alternate) {
   const nextSeed = state.seed === 2612 ? 1709 : 2612
   state = begin(alternate ? nextSeed : state.seed)
+  options.casting = false
   options.paused = false
   options.target = closestTarget()
   view.hover(null)
 }
 
 function resolveInput(input) {
+  if (input === 'cast' && !state.wax) {
+    options.casting = false
+    options.message = castError(state)
+    if (!options.message) {
+      options.casting = landings(state).length > 0
+      if (!options.casting) options.message = 'No open landing two tiles away'
+    }
+    return
+  }
+  if (input === 'cast') input = 'shatter'
   if (input === 'next') {
     if (!state.foes.length) return
     const index = state.foes.findIndex(foe => foe.id === options.target)
@@ -63,6 +75,29 @@ function resolveInput(input) {
 
 function handle(input) {
   options.message = ''
+  if (options.casting) {
+    if (input === 'cast' || input === 'pause') {
+      options.casting = false
+      refreshHud()
+      return
+    }
+    if (input?.x === undefined) {
+      options.message = 'Choose a landing with WASD or cancel with C'
+      refreshHud()
+      return
+    }
+    const x = input.x - state.hero.x
+    const z = input.z - state.hero.z
+    const tile = Math.abs(x) + Math.abs(z) === 1
+      ? {x:state.hero.x + 2*x, z:state.hero.z + 2*z} : input
+    options.message = castError(state, tile)
+    if (!options.message) {
+      options.casting = false
+      resolveInput({cast:tile})
+    }
+    refreshHud()
+    return
+  }
   if ((input === 'restart' || input === 'new') && (options.paused || state.result)) {
     restart(input === 'new')
     view.advance(state, options)

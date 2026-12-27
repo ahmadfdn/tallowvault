@@ -1,5 +1,6 @@
 import { chambers, floors, throne } from '../crawl/rooms.js'
 import { pacts } from '../crawl/oaths.js'
+import {forge, crossing} from '../crawl/hidden-forge.js'
 
 export function objective(state) {
   const level = floors[state.floor]
@@ -7,11 +8,15 @@ export function objective(state) {
   let goal = 'Clear the room to open gates'
   if (state.result === 'won') goal = 'Heart recovered'
   else if (state.result === 'lost') goal = 'Expedition ended'
+  else if (state.room===forge) goal=state.brand?'Return across the bridge':'Bind one weapon for this run'
+  else if (state.room===crossing && state.foes.length && !state.bridge && (!state.moldSpent || state.wax)) {
+    goal='Shatter with the seal in light'
+  }
   else if (state.heart) goal = 'Finish the royal guard'
   else if (state.room === throne) {
     const king = state.foes.find(f=>f.type==='regent')
     goal = king.hp * 2 > king.max ? 'I · Dodge the royal sweep' : 'II · Escape the broken crown'
-    goal += '<div class="royal">♛ Tithe King · '+king.hp+' / '+king.max+'</div>'
+    goal += '<div class="royal">Tithe King · '+king.hp+' / '+king.max+'</div>'
   }
   else if (!state.foes.length && state.room%4===0 && !state.oaths[state.floor]) {
     goal = 'Choose one or skip both<div class="paths"><b>Vault</b> · Elite / +1 guard / 3 salt<br><b>Shrine</b> · −4 max HP<br>✧ '+pacts[state.floor].join('<br>')+'</div>'
@@ -38,7 +43,8 @@ export function routeMap(state) {
     })
     return '<div class="route">' + cells.join('') + '</div>'
   })
-  return '<div class="routes">' + rows.join('') + '</div>'
+  const secret=state.visited[forge]?'<p class="steel">Hidden Forge · '+(state.brand?.name??'Unbound')+'</p>':''
+  return '<div class="routes">' + rows.join('') + '</div>'+secret
 }
 
 export function finish(state) {

@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js'
+import {carvedSurface, unwrap} from './mineral.js'
 
 const stock=new Map()
 function shape(key,make){
@@ -8,25 +9,9 @@ function shape(key,make){
   }
   return stock.get(key)
 }
-const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,flatShading:true})
-stone.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 stonePos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\n stonePos=(modelMatrix*vec4(position,1.)).xyz;')
-  shader.fragmentShader='varying vec3 stonePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-    #include <color_fragment>
-    vec3 coord=stonePos*vec3(83.,57.,83.);
-    float grain=fract(52.982*fract(dot(floor(coord),vec3(.0671,.0058,.0337))));
-    float bands=sin(coord.x*.13+cos(coord.z*.06)*3.+coord.y*.1);
-    diffuseColor.rgb*=.81+.32*grain+.09*bands;
-    if(abs(stonePos.y)<.02){
-      vec2 brick=abs(fract(stonePos.xz+.5)-.5);
-      diffuseColor.rgb*=1.-.44*smoothstep(.36,.48,max(brick.x,brick.y));
-    }
-  `)
-}
 const hot=new T.MeshBasicMaterial({vertexColors:true})
 const v=new T.Vector3(),q=new T.Quaternion(),mat=new T.Matrix4(),tint=new T.Color()
-export function sculpt(){
+export function sculpt(masonry=false){
   const parts=[{p:[],c:[]},{p:[],c:[]}]
   function piece(g,x,y,z,w,h,d,color,rz=0,ry=0,rx=0){
     const src=g.attributes.position
@@ -55,7 +40,8 @@ export function sculpt(){
       g.setAttribute('position',new T.Float32BufferAttribute(p,3))
       g.setAttribute('color',new T.Float32BufferAttribute(c,3))
       g.computeVertexNormals()
-      const m=new T.Mesh(g,i?hot:stone)
+      if(!i)unwrap(g,masonry)
+      const m=new T.Mesh(g,i?hot:carvedSurface(masonry))
       m.castShadow=m.receiveShadow=!i
       group.add(m)
     })

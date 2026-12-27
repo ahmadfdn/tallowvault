@@ -48,6 +48,8 @@ export function inventory(state) {
   const item = weapons[state.weapon]
   const count = state.weapons.length + ' / ' + Object.keys(weapons).length
   const names = state.relics.map(index => '✧ ' + pacts[index][0])
+  const brand = state.brand
+  if(brand) names.unshift(brand.name+' · '+weapons[brand.weapon].name+(state.charged?' +6':''))
   return [
     '<small class="row">Inventory<span>' + count + '</span></small>',
     '<h2>' + silhouette(state.weapon) + item.name + ' +' + state.temper + '</h2>',

@@ -4,7 +4,8 @@ export const chambers=[
   'Salt Crossing','Miners’ Cache','Needle Shaft','Brine Chapel',
   'Sunken Stacks','Pearl Treasury','Lockwater','Ink Altar',
   'Casting Line','Graven Gold','Hammer Choir','Chime Sanctum',
-  'Votive Court','Bellows Vault','Crucible Throne','Last Offering'
+  'Votive Court','Bellows Vault','Crucible Throne','Last Offering',
+  'The Hidden Forge'
 ]
 export const throne=18
 export const at=(x,z)=>({x,z})
@@ -13,7 +14,10 @@ export const inside=({x,z})=>Number.isInteger(x)&&Number.isInteger(z)&&x>=0&&z>=
 export const steps=[at(0,-1),at(1,0),at(0,1),at(-1,0)]
 export const shift=(p,d)=>at(p.x+d.x,p.z+d.z)
 export const blocked=(s,p)=> !inside(p)||s.rocks.some(r=>same(r,p))
-export const free=(s,p)=>!blocked(s,p)&&!same(s.hero,p)&&!s.foes.some(f=>same(f,p))
+export function free(s,p) {
+  if (s.wax && same(s.anchor,p)) return false
+  return !blocked(s,p) && !same(s.hero,p) && !s.foes.some(f=>same(f,p))
+}
 
 const layouts=[
   [[1,2],[7,6],[2,7],[6,1]],

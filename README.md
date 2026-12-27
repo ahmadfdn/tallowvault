@@ -17,7 +17,10 @@ Your pike deals 3 damage against shadow armor and 9 in torchlight. Carry the fla
 | Input | Action |
 |---|---|
 | WASD, arrows or adjacent tile | Move one tile and collect any loot |
-| F | Plant, recall or relight |
+| F | Plant, recall, relight or melt the double |
+| C, then a direction | Leave a Wax Double on an incoming attack and leap two tiles |
+| C with a double | Shatter it to scald every enemy in its light |
+| B at an anvil | Bind the equipped weapon once per expedition |
 | E, then Space, or click a monster | Select and strike |
 | Q or 1–6 | Cycle weapons or equip a slot |
 | H / T / X | Drink a vial, spend three salt to temper, or wait |
@@ -28,7 +31,11 @@ Each action except targeting and menus spends one turn. Enemies strike the red t
 
 ## Plan a descent
 
-Five floors hold 20 chambers. Each hall unlocks a gate and a choice of two side rooms. A vault gives guard and salt for beating an elite. A shrine trades four maximum HP for a relic that lasts through the run. Entering either seals the other. You can also skip both, so a single run visits 10–15 rooms.
+Five floors hold 20 chambers and a secret forge. Each hall unlocks a gate and a choice of two side rooms. A vault gives guard and salt for beating an elite. A shrine trades four maximum HP for a relic that lasts through the run. Entering either seals the other. You can skip both, so a single run visits 10–16 rooms.
+
+Cast once per fight while carrying the torch. The double traps incoming blows and vent heat up to 12. Shatter for twice that heat per lit target or melt to recover the heat as HP. A snuffer can destroy the double before you spend it.
+
+In Salt Crossing, catch the bronze seal in the double’s light and shatter. Clear the hall to cross the hidden bridge. Bind one weapon at either anvil. With **Blaze** equipped, shattering adds 6 power to that weapon’s next strike. With **Stillwater** equipped, melting cancels every pending attack except the king’s.
 
 | Weapon | Tactic |
 |---|---|

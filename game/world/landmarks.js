@@ -35,7 +35,12 @@ export function landmark(k,s,side,u,x,z,y){
       const h=.45+.2*((u+i+2)%3)
       panel(i*.27,2.32,-.3,.02,.44,.02,0x312120)
       panel(i*.27,2.18-h*.29,-.3,.112,h,.125,bone)
+      panel(i*.27,1.29,.53,.059,.54+.06*i,.04,0xede3b3)
+      panel(i*.27,1.51,.545,.168,.18,.092,0xd9af6d)
     }
+    panel(0,.83,.52,.89,.078,.12,brass)
+    panel(0,.63,.52,.68,.33,.045,pitch)
+    panel(0,.63,.55,.39,.04,.04,brass)
   }else if(s.floor===1){
     panel(0,1.14,.53,.79,1.8,.16,pitch)
     for(const n of [-1,1])panel(.43*n,1,.61,.12,2.4,.19,0x855233)

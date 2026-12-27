@@ -30,6 +30,7 @@ export function quench(s, enemy) {
     enemy.snuff = false
     if (s.anchor) {
       s.anchor = null
+      delete s.wax
       s.out = true
       s.events.push({kind:'snuffed'})
     }

@@ -8,6 +8,8 @@ import { effects } from './effects.js'
 import { procession } from './actors.js'
 import { pikeGuide } from './pike-aim.js'
 import { weaponContact } from './weapon-contact.js'
+import { casting } from './casting.js'
+import { furnaceAir } from './furnace-air.js'
 
 export function stage(canvas) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true})
@@ -25,6 +27,8 @@ export function stage(canvas) {
   const vfx = effects(scene)
   const aim = pikeGuide(scene)
   const contact = weaponContact(scene, lens.camera)
+  const wax = casting(scene, lens.camera)
+  const air = furnaceAir(scene)
   let state, roomKey, strike
   let stopped = false
   let changedAt = 0
@@ -40,6 +44,8 @@ export function stage(canvas) {
     cast.move(state, clock, age, strike)
     vfx.animate(state, cast.brand, clock, age, strike)
     contact.draw(cast.keeperModel(), age)
+    wax.draw(state,clock,age)
+    air(state,clock)
     // Refresh once more at foot contact so shadows do not stay on the origin tile.
     renderer.shadowMap.needsUpdate = dirtyShadow || (previousAge < .21 && age >= .21)
     dirtyShadow = false
@@ -60,8 +66,8 @@ export function stage(canvas) {
     draw(performance.now())
   }
   function advance(next, options) {
-    const key = next.seed + '/' + next.room + '/' + (next.oaths[next.floor] || 'open')
-    const crossing = key !== roomKey || !next.turn
+    const key = [next.seed,next.room,next.oaths[next.floor],next.bridge,next.brand?.name].join('/')
+    const crossing = next.events.some(e=>e.kind==='enter') || !next.turn
     if (key !== roomKey) {
       disposeTree(env)
       env.add(chamber(next))
@@ -79,14 +85,16 @@ export function stage(canvas) {
     cast.assemble(state, crossing)
     light(state)
     vfx.update(state)
+    wax.place(state)
     contact.arm(state)
     aim(state, options.target)
     dirtyShadow = true
     changedAt = performance.now()
     settings(options)
   }
-  function retarget(id) {
-    if (state && aim(state, id)) draw(performance.now())
+  function retarget(id, castingNow) {
+    const changed = wax.preview(state, castingNow)
+    if (state && (aim(state, castingNow ? null : id) || changed)) draw(performance.now())
   }
   function hover(tile) {
     const cursor = vfx.cursor

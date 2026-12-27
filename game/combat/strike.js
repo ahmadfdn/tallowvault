@@ -1,14 +1,21 @@
 import {distance, inTorchlight} from './torch.js'
+import {blazeBonus} from '../crawl/hidden-forge.js'
+
+// Both weapons and molten wax must break the crown before they can kill the king.
+export function crownLimit(monster, raw) {
+  const middle = monster.max / 2
+  if (monster.type !== 'regent' || monster.hp <= middle) return raw
+  return Math.min(raw, monster.hp - middle)
+}
 
 export function forecast(state, monster) {
   const weapon = weapons[state.weapon]
   const wick = state.anchor && state.relics.includes(0) ? 2 : 0
   const regicide = monster.type === 'regent' && state.relics.includes(4)
-  const power = (weapon.base + state.temper * 2 + wick) * (regicide ? 2 : 1)
+  const power = (weapon.base + state.temper * 2 + wick + blazeBonus(state)) * (regicide ? 2 : 1)
   const lit = inTorchlight(state, monster)
   const raw = power * (lit ? 1.5 : 0.5)
-  const crowned = monster.type === 'regent' && monster.hp > monster.max / 2
-  const damage = crowned ? Math.min(raw,monster.hp - monster.max / 2) : raw
+  const damage = crownLimit(monster, raw)
   const reach = distance(state.hero, monster) <= reachOf(state)
   return {power, lit, damage, reach, lethal: damage >= monster.hp}
 }
@@ -46,28 +53,29 @@ export const weapons = {
   lance: {name:'Sun fork',base:6,reach:4,trait:'Fan to planted light'}
 }
 
+export function dealHit(s, victim, damage, lit, kind) {
+  const {x, z, id, hp} = victim
+  victim.hp = Math.max(0, hp - damage)
+  s.events.push({kind, x, z, damage, lit, id, dealt: hp - victim.hp, killed: !victim.hp})
+  if (victim.hp) return
+  if (lit && s.relics.includes(1)) s.hp = Math.min(s.max, s.hp + 3)
+  s.kills += 1
+  if (victim.type === 'regent') {
+    s.heart = true
+  } else if (s.doors.some(d => d.x === x && d.z === z)) {
+    // Salt on an exit would otherwise be lost on the room transition.
+    s.salt += 1
+  } else {
+    s.drops.push({x, z, item:'salt'})
+  }
+}
+
 export function strike(s, foe, free) {
   const hits = targetsInArc(s, foe)
   for (const victim of hits) {
     const {damage, lit} = forecast(s, victim)
-    const {x, z, id, hp} = victim
-    victim.hp = Math.max(0, hp - damage)
     if (s.weapon === 'maul' && victim.type !== 'regent') victim.aim = null
-    s.events.push({
-      kind:'cut', x, z, damage, lit, id,
-      dealt: hp - victim.hp, killed: victim.hp === 0
-    })
-    if (victim.hp > 0) continue
-    if (lit && s.relics.includes(1)) s.hp = Math.min(s.max, s.hp + 3)
-    s.kills += 1
-    if (victim.type === 'regent') {
-      s.heart = true
-    } else if (s.doors.some(d => d.x === x && d.z === z)) {
-      // Salt on an exit would otherwise be lost on the room transition.
-      s.salt += 1
-    } else {
-      s.drops.push({x, z, item:'salt'})
-    }
+    dealHit(s, victim, damage, lit, 'cut')
   }
   if (s.weapon === 'bow' && foe.hp && foe.type !== 'regent') {
     const destination = {
@@ -77,6 +85,7 @@ export function strike(s, foe, free) {
     if (free(s, destination)) Object.assign(foe, destination)
   }
   s.foes = s.foes.filter(enemy => enemy.hp > 0)
+  if (blazeBonus(s)) delete s.charged
   const impact = s.events[0]
   const message = impact.lit ? 'LIT +50%' : 'Shadow armor'
   const extra = hits.length > 1 ? ' · ' + hits.length + ' struck' : ''

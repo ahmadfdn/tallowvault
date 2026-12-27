@@ -65,7 +65,7 @@ export function weaponContact(scene, camera) {
     hand.set(-.98,1.04,.25).applyMatrix4(model.matrixWorld)
     // The heavy head travels in an arc. The gold wake splits outwards at
     // the primary impact, then touches each neighbor that took splash damage.
-    offset.set(.28,.89,.6).applyQuaternion(facing)
+    offset.set(.28,.79,.6).applyQuaternion(facing)
     strokes.sweep(hand,center,offset,width*.32,growth)
     const reach = .86 + outward * .78
     left.set(-reach,.34,0).applyQuaternion(facing).add(center)
@@ -91,12 +91,12 @@ export function weaponContact(scene, camera) {
     strokes.begin(strength)
     sparks.count = 0
     sparks.material.opacity = strength
-    center.set(hits[0].x,.81,hits[0].z)
+    center.set(hits[0].x,.61,hits[0].z)
     if (weapon === 'chain') flailWake(model,growth,width,outward)
     for (const hit of hits) {
       const primary = hit === hits[0]
       const royal = hit.id === king
-      contact.set(hit.x,royal ? .92 : .81,hit.z)
+      contact.set(hit.x,royal ? .92 : primary && weapon==='chain' ? .61 : .81,hit.z)
       if (weapon === 'lance') {
         lanceRays(model,growth,width,primary)
       } else if (!primary) {

@@ -6,13 +6,13 @@ const destination = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output')
 const root = import.meta.dirname
 const gallery = [
   '01_cover.jpg',
-  '02_salt.jpg',
+  '02_forge.jpg',
   '03_archive.jpg',
   '04_heart.jpg'
 ]
-const expectedGallery = new Set(gallery)
-for (const name of readdirSync(join(root, 'screenshots'))) {
-  if (!expectedGallery.has(name)) throw new Error('Unexpected gallery file ' + name)
+const files = readdirSync(join(root, 'screenshots')).sort()
+if (files.length !== gallery.length || files.some((name, i) => name !== gallery[i])) {
+  throw new Error('Expected the four gameplay frames in descent order')
 }
 
 function copyGame() {

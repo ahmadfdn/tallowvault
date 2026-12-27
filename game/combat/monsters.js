@@ -96,7 +96,13 @@ export function enemyTurn(state) {
       return
     }
   }
+  const caught = state.events.find(e => e.kind === 'cast')
   for (const enemy of state.foes) {
+    if (state.events.some(e=>e.kind==='stilled' && e.id===enemy.id)) continue
+    if (caught?.sources.includes(enemy.id)) {
+      enemy.aim = null
+      continue
+    }
     if (enemy.type === 'snuffer' && !enemy.aim && quench(state, enemy)) continue
     if (enemy.aim) {
       releaseAttack(state, enemy)
